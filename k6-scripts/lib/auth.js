@@ -2,44 +2,40 @@ import http from "k6/http";
 import { check } from "k6";
 import { Trend, Rate } from "k6/metrics";
 import { BASE_URL, USER_COUNT, PASSWORD } from "./config.js";
-import { CSRF_HEADER, fetchCsrfToken } from "./csrf.js";
+import { CSRF_HEADER, ensureCsrfToken } from "./csrf.js";
 
-export const loginDuration = new Trend("login_duration");
+export const loginDuration = new Trend("login_duration", true);
 export const loginFail = new Rate("login_fail");
 
 /**
- * @param {{loggedIn:boolean, csrfToken?:string}} state  - VU별 로그인 상태 객체
+ * local 프로필의 개발용 계정(user0~user999)으로 POST /api/login 한다. 성공 204, 실패 401.
+ * 로그인 세션(JSESSIONID)과 새 CSRF 토큰은 응답 쿠키로 VU의 쿠키 저장소에 남는다.
  */
-export function ensureLoggedIn(state) {
-
-    if (state.loggedIn) return;
-
-    const idx = (__VU - 1) % USER_COUNT;
-    const username = `user${idx}`;
-
+export function login(username, baseUrl = BASE_URL) {
     const res = http.post(
-        `${BASE_URL}/login`,
-        { username: username, password: PASSWORD, _csrf: fetchCsrfToken("/login") },
-        { redirects: 0, tags: { name: "login" } }
+        `${baseUrl}/api/login`,
+        { username, password: PASSWORD },
+        { headers: { [CSRF_HEADER]: ensureCsrfToken(baseUrl) }, tags: { name: "login" } }
     );
 
-    const loc = res.headers["Location"] || "";
-    const ok = (res.status === 302 && !loc.includes("error")) || res.status === 200;
-
-    check(res, { "login ok (200/302)": () => ok });
+    const ok = res.status === 204;
+    check(res, { "login 204": () => ok });
     loginDuration.add(res.timings.duration);
     loginFail.add(!ok);
-
-    if (!ok) {
-        throw new Error(`login failed: ${username}, status=${res.status}, location=${loc}`);
-    }
-
-    // 로그인하면 토큰이 바뀐다. 이후 POST에 쓸 토큰을 다시 받아 둔다
-    state.csrfToken = fetchCsrfToken("/pay/loading");
-    state.loggedIn = true;
+    return res;
 }
 
-/** 로그인 후 POST 요청에 붙일 헤더 */
-export function csrfHeaders(state) {
-    return { [CSRF_HEADER]: state.csrfToken };
+/**
+ * VU마다 처음 한 번만 로그인한다. 쿠키를 반복마다 지우지 않도록 스크립트 options에 noCookiesReset: true가 필요하다.
+ * @param {{loggedIn:boolean}} state - VU별 로그인 상태 객체
+ */
+export function ensureLoggedIn(state) {
+    if (state.loggedIn) return;
+
+    const username = `user${(__VU - 1) % USER_COUNT}`;
+    const res = login(username);
+    if (res.status !== 204) {
+        throw new Error(`login failed: ${username}, status=${res.status}, body=${res.body}`);
+    }
+    state.loggedIn = true;
 }

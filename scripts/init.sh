@@ -81,6 +81,8 @@ chown -R ubuntu:ubuntu /home/ubuntu/nginx
 cat > /home/ubuntu/nginx/nginx.conf << 'NGINXCONF'
 events {}
 http {
+    # 상품 이미지 업로드. Spring의 max-request-size와 맞춘다
+    client_max_body_size 40m;
     server {
         listen 80;
         include /etc/nginx/conf.d/service-url.inc;

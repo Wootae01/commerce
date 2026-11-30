@@ -18,9 +18,6 @@ import com.commerce.order.dto.OrderItemDTO;
  */
 public interface CartProductRepository extends JpaRepository<CartProduct, Long> {
 
-	@Query("select cp.id from CartProduct cp where cp.cart.id = :cartId and cp.deletedAt is null")
-	List<Long> findIdsByCartId(Long cartId);
-
 	@Modifying
 	@Query("""
 		update CartProduct cp

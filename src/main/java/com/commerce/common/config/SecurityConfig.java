@@ -20,6 +20,7 @@ import org.springframework.security.web.authentication.logout.HttpStatusReturnin
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfException;
 
+import com.commerce.auth.ApiLoginFailureHandler;
 import com.commerce.auth.CustomClientRegistrationRepo;
 import com.commerce.auth.LoginReturnToFilter;
 import com.commerce.auth.LoginSuccessHandler;
@@ -79,17 +80,42 @@ public class SecurityConfig {
 	}
 
 	// (2) REST API용 보안 설정
-	// 로그인은 기존 화면에서 하고, 세션으로 인증한다.
+	// 로그인은 네이버 로그인(사용자 체인)으로 하고, 세션으로 인증한다. local에서는 /api/login도 열린다.
 	// 사용자용 체인과 분리해서, 인증 실패 시 로그인 페이지 리다이렉트 대신 401 JSON으로 응답한다.
 	// CSRF 토큰은 React가 읽을 수 있게 XSRF-TOKEN 쿠키로 내려주고 X-XSRF-TOKEN 헤더로 받는다.
 	// 화면(Thymeleaf) 체인은 지금처럼 세션에 저장한다. 화면의 POST는 /api로 보내지 않는다
 	@Bean
 	@Order(1)
+	@Profile("!local")
 	public SecurityFilterChain apiSecurity(HttpSecurity http) throws Exception {
+		configureApi(http);
+		http.formLogin(form -> form.disable());
+		return http.build();
+	}
+
+	// local에서는 화면 없이 /api만으로 개발용 계정에 로그인할 수 있게 폼 로그인을 연다(k6·React 개발용).
+	// 화면을 옮기지 않으므로 성공은 204, 실패는 401 JSON이다.
+	// CSRF 토큰은 다른 /api 요청과 같이 쿠키로 받는다. 로그인하면 토큰이 바뀌어 응답에 새 쿠키가 내려간다
+	@Bean
+	@Order(1)
+	@Profile("local")
+	public SecurityFilterChain apiSecurityLocal(HttpSecurity http, @Qualifier("devUserDetailService")
+		UserDetailsService devUserDetailService) throws Exception {
+		configureApi(http);
+		http
+			.formLogin(form -> form
+				.loginProcessingUrl("/api/login")
+				.successHandler((req, res, auth) -> res.setStatus(HttpStatus.NO_CONTENT.value()))
+				.failureHandler(new ApiLoginFailureHandler())
+				.permitAll())
+			.userDetailsService(devUserDetailService);
+		return http.build();
+	}
+
+	private void configureApi(HttpSecurity http) throws Exception {
 		http
 			.securityMatcher("/api/**")
 			.httpBasic(basic -> basic.disable())
-			.formLogin(form -> form.disable())
 			.csrf(csrf -> csrf
 				.csrfTokenRepository(apiCsrfTokenRepository())
 				.csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler()))
@@ -106,8 +132,6 @@ public class SecurityConfig {
 				.logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT))
 				.invalidateHttpSession(true)
 				.deleteCookies("JSESSIONID"));
-
-		return http.build();
 	}
 
 	// JS가 읽어야 해서 HttpOnly를 끈다. Domain은 넣지 않아 지금 호스트에서만 쓰인다

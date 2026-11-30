@@ -1,8 +1,8 @@
 import http from "k6/http";
 import { check, sleep } from "k6";
 import { Trend, Rate } from "k6/metrics";
-import {ensureLoggedIn} from "./lib/auth.js";
-import {BASE_URL} from "./lib/config.js";
+import { ensureLoggedIn } from "./lib/auth.js";
+import { BASE_URL } from "./lib/config.js";
 
 export const options = {
     noCookiesReset: true,
@@ -22,21 +22,14 @@ export default function () {
     // 1. 로그인
     ensureLoggedIn(state)
 
-    // 2. orders/list 요청
-    const res = http.get(`${BASE_URL}/orders/list`, { tags: { name: "orders_list" } });
-    const ok = check(res, { "orders/list 200": (r) => r.status === 200 });
+    // 2. 주문 목록 조회 (첫 페이지)
+    const res = http.get(`${BASE_URL}/api/orders`, { tags: { name: "orders_list" } });
+    const ok = check(res, { "orders 200": (r) => r.status === 200 });
     orderListDuration.add(res.timings.duration)
     orderListFail.add(!ok);
     if (!ok && !printed) {
         printed = true;
-
-        const loc = res.headers["Location"] || "";
-        const jar = http.cookieJar();
-        console.log(
-            `orders/list failed: status=${res.status}, location=${loc}, ` +
-            `cookies=${JSON.stringify(jar.cookiesForURL(BASE_URL))}, ` +
-            `body=${(res.body || "").slice(0, 200)}`
-        );
+        console.log(`orders failed: status=${res.status}, body=${(res.body || "").slice(0, 200)}`);
     }
 
     sleep(1);
