@@ -11,7 +11,6 @@ import org.springframework.data.repository.query.Param;
 
 import com.commerce.cart.domain.CartProduct;
 import com.commerce.cart.dto.CartProductDTO;
-import com.commerce.order.dto.OrderItemDTO;
 
 /**
  * 장바구니 화면·주문서에는 삭제되지 않은 장바구니 상품 중 상품과 옵션이 판매 중인 것만 보여준다.
@@ -46,16 +45,6 @@ public interface CartProductRepository extends JpaRepository<CartProduct, Long> 
 		""")
 	List<CartProductDTO> findCartRows(Long cartId);
 
-	@Query("""
-		select cp from CartProduct cp
-		join fetch cp.product p
-		left join fetch p.mainImage
-		join fetch cp.productOption po
-		where cp.id in (:cartProductIds)
-		and cp.deletedAt is null and p.deletedAt is null and po.deletedAt is null
-		""")
-	List<CartProduct> findAllByIdWithProduct(List<Long> cartProductIds);
-
 	// 본인 장바구니에 담긴 상품만 조회
 	@Query("select cp from CartProduct cp where cp.id = :id and cp.cart.user.id = :userId and cp.deletedAt is null")
 	Optional<CartProduct> findByIdAndUserId(@Param("id") Long id, @Param("userId") Long userId);
@@ -89,22 +78,4 @@ public interface CartProductRepository extends JpaRepository<CartProduct, Long> 
 		and cp.deletedAt is null and p.deletedAt is null and po.deletedAt is null
 		""")
 	List<CartProduct> findCheckedByUser(@Param("user") com.commerce.user.domain.User user);
-
-	@Query("""
-			select new com.commerce.order.dto.OrderItemDTO(
-				cp.id,
-				cp.quantity,
-				p.price + po.additionalPrice,
-				(p.price + po.additionalPrice) * cp.quantity,
-				mi.storeFileName,
-				p.name,
-				po.name
-			) from CartProduct cp
-			join cp.product p
-			left join p.mainImage mi
-			join cp.productOption po
-			where cp.id in (:cartProductIds)
-			and cp.deletedAt is null and p.deletedAt is null and po.deletedAt is null
-		""")
-	List<OrderItemDTO> findOrderItemDTO(List<Long> cartProductIds);
 }

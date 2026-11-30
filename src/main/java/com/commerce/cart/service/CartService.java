@@ -15,10 +15,8 @@ import com.commerce.cart.domain.CartProduct;
 import com.commerce.product.domain.Product;
 import com.commerce.user.domain.User;
 import com.commerce.cart.dto.CartProductDTO;
-import com.commerce.order.dto.OrderItemDTO;
 import com.commerce.cart.repository.CartProductRepository;
 import com.commerce.cart.repository.CartRepository;
-import com.commerce.common.util.SecurityUtil;
 
 import lombok.RequiredArgsConstructor;
 
@@ -28,21 +26,7 @@ public class CartService {
 	private final CartRepository cartRepository;
 	private final CartProductRepository cartProductRepository;
 	private final ProductQueryService productQueryService;
-	private final SecurityUtil securityUtil;
 	private final ProductImageUtil productImageUtil;
-
-	public List<CartProduct> findAllByIdWithProduct(List<Long> cartProductIds) {
-		return cartProductRepository.findAllByIdWithProduct(cartProductIds);
-	}
-
-	public List<OrderItemDTO> getOrderItemDTOS(List<Long> cartProductIds) {
-		List<OrderItemDTO> result = cartProductRepository.findOrderItemDTO(cartProductIds);
-		for (OrderItemDTO dto : result) {
-			String imageUrl = productImageUtil.getImageUrl(dto.getMainImageUrl());
-			dto.setMainImageUrl(imageUrl);
-		}
-		return result;
-	}
 
 	public List<CartProductDTO> getCartProductDTOS(Long cartId) {
 		List<CartProductDTO> cartRows = cartProductRepository.findCartRows(cartId);
@@ -54,9 +38,7 @@ public class CartService {
 		return cartRows;
 	}
 
-	public Cart getCart() {
-		User user = securityUtil.getCurrentUser();
-
+	public Cart getCart(User user) {
 		Optional<Cart> optional = cartRepository.findByUser(user);
 		// 카트 존재하지 않으면 새로 생성
 		if (optional.isEmpty()) {
@@ -72,11 +54,9 @@ public class CartService {
 		return cartProductRepository.findCheckedByUser(user);
 	}
 
-	public void addCart(Long productId, Long productOptionId, int quantity) {
+	public void addCart(User user, Long productId, Long productOptionId, int quantity) {
 		Product product = productQueryService.findById(productId);
 		ProductOption productOption = productQueryService.resolveOption(productId, productOptionId);
-
-		User user = securityUtil.getCurrentUser();
 
 		Cart cart = cartRepository.findByUser(user)
 			.orElseGet(() -> new Cart(user));
@@ -98,31 +78,30 @@ public class CartService {
 		cartRepository.save(cart);
 	}
 
-	public void addProductQuantity(Long cartProductId, int quantity) {
-		CartProduct cartProduct = findMyCartProduct(cartProductId);
+	public void addProductQuantity(User user, Long cartProductId, int quantity) {
+		CartProduct cartProduct = findMyCartProduct(cartProductId, user.getId());
 
 		cartProduct.setQuantity(quantity);
 		cartProductRepository.save(cartProduct);
 	}
 
-	public void updateSelection(Long cartProductId, boolean checked) {
-		CartProduct cartProduct = findMyCartProduct(cartProductId);
+	public void updateSelection(User user, Long cartProductId, boolean checked) {
+		CartProduct cartProduct = findMyCartProduct(cartProductId, user.getId());
 
 		cartProduct.setIsChecked(checked);
 		cartProductRepository.save(cartProduct);
 	}
 
-	public void deleteProduct(Long cartProductId) {
-		CartProduct cartProduct = findMyCartProduct(cartProductId);
+	public void deleteProduct(User user, Long cartProductId) {
+		CartProduct cartProduct = findMyCartProduct(cartProductId, user.getId());
 
-		cartProduct.softDelete(SecurityUtil.getCurrentUsername());
+		cartProduct.softDelete(user.getUsername());
 		cartProductRepository.save(cartProduct);
 	}
 
 	// 다른 사용자의 장바구니 상품 ID로 요청하는 경우를 막기 위해 본인 장바구니에서만 조회한다.
 	// 존재 여부를 노출하지 않도록 남의 상품도 404로 응답한다.
-	private CartProduct findMyCartProduct(Long cartProductId) {
-		Long userId = securityUtil.getCurrentUser().getId();
+	private CartProduct findMyCartProduct(Long cartProductId, Long userId) {
 		return cartProductRepository.findByIdAndUserId(cartProductId, userId)
 			.orElseThrow(() -> new ApiException(GeneralResponseCode.CART_ITEM_NOT_FOUND));
 	}

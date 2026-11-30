@@ -6,7 +6,6 @@ import static org.mockito.BDDMockito.*;
 import java.util.List;
 import java.util.Optional;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -16,8 +15,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.authentication.TestingAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import com.commerce.cart.domain.Cart;
@@ -28,7 +25,6 @@ import com.commerce.common.code.GeneralResponseCode;
 import com.commerce.common.enums.RoleType;
 import com.commerce.common.exception.ApiException;
 import com.commerce.common.util.ProductImageUtil;
-import com.commerce.common.util.SecurityUtil;
 import com.commerce.product.domain.Product;
 import com.commerce.product.domain.ProductOption;
 import com.commerce.product.service.ProductQueryService;
@@ -46,8 +42,6 @@ class CartServiceTest {
 	private CartProductRepository cartProductRepository;
 	@Mock
 	private ProductQueryService productQueryService;
-	@Mock
-	private SecurityUtil securityUtil;
 	@Mock
 	private ProductImageUtil productImageUtil;
 
@@ -86,12 +80,11 @@ class CartServiceTest {
 		void addNewOption() {
 			// given
 			givenProductAndOption(option);
-			given(securityUtil.getCurrentUser()).willReturn(user);
 			given(cartRepository.findByUser(user)).willReturn(Optional.of(cart));
 			given(cartProductRepository.findByCartIdWithProductAndOption(CART_ID)).willReturn(List.of());
 
 			// when
-			cartService.addCart(PRODUCT_ID, OPTION_ID, 3);
+			cartService.addCart(user, PRODUCT_ID, OPTION_ID, 3);
 
 			// then
 			assertThat(cart.getCartProducts()).hasSize(1);
@@ -109,12 +102,11 @@ class CartServiceTest {
 			// given
 			CartProduct existing = new CartProduct(cart, product, option, 2, true);
 			givenProductAndOption(option);
-			given(securityUtil.getCurrentUser()).willReturn(user);
 			given(cartRepository.findByUser(user)).willReturn(Optional.of(cart));
 			given(cartProductRepository.findByCartIdWithProductAndOption(CART_ID)).willReturn(List.of(existing));
 
 			// when
-			cartService.addCart(PRODUCT_ID, OPTION_ID, 3);
+			cartService.addCart(user, PRODUCT_ID, OPTION_ID, 3);
 
 			// then
 			assertThat(existing.getQuantity()).isEqualTo(5);
@@ -129,12 +121,11 @@ class CartServiceTest {
 			ProductOption otherOption = createOption(OTHER_OPTION_ID, product, 2000);
 			CartProduct existing = new CartProduct(cart, product, option, 1, false);
 			givenProductAndOption(otherOption);
-			given(securityUtil.getCurrentUser()).willReturn(user);
 			given(cartRepository.findByUser(user)).willReturn(Optional.of(cart));
 			given(cartProductRepository.findByCartIdWithProductAndOption(CART_ID)).willReturn(List.of(existing));
 
 			// when
-			cartService.addCart(PRODUCT_ID, OTHER_OPTION_ID, 2);
+			cartService.addCart(user, PRODUCT_ID, OTHER_OPTION_ID, 2);
 
 			// then
 			assertThat(existing.getQuantity()).isEqualTo(1);
@@ -150,11 +141,10 @@ class CartServiceTest {
 		void createCartWhenUserHasNone() {
 			// given
 			givenProductAndOption(option);
-			given(securityUtil.getCurrentUser()).willReturn(user);
 			given(cartRepository.findByUser(user)).willReturn(Optional.empty());
 
 			// when
-			cartService.addCart(PRODUCT_ID, OPTION_ID, 1);
+			cartService.addCart(user, PRODUCT_ID, OPTION_ID, 1);
 
 			// then
 			ArgumentCaptor<Cart> captor = ArgumentCaptor.forClass(Cart.class);
@@ -173,7 +163,7 @@ class CartServiceTest {
 				.willThrow(new ApiException(GeneralResponseCode.PRODUCT_NOT_FOUND));
 
 			// when & then
-			assertThatThrownBy(() -> cartService.addCart(PRODUCT_ID, OPTION_ID, 1))
+			assertThatThrownBy(() -> cartService.addCart(user, PRODUCT_ID, OPTION_ID, 1))
 				.isInstanceOf(ApiException.class)
 				.extracting("responseCode").isEqualTo(GeneralResponseCode.PRODUCT_NOT_FOUND);
 			verifyNoInteractions(cartRepository, cartProductRepository);
@@ -188,7 +178,7 @@ class CartServiceTest {
 				.willThrow(new ApiException(GeneralResponseCode.PRODUCT_OPTION_REQUIRED));
 
 			// when & then
-			assertThatThrownBy(() -> cartService.addCart(PRODUCT_ID, null, 1))
+			assertThatThrownBy(() -> cartService.addCart(user, PRODUCT_ID, null, 1))
 				.isInstanceOf(ApiException.class)
 				.extracting("responseCode").isEqualTo(GeneralResponseCode.PRODUCT_OPTION_REQUIRED);
 			verifyNoInteractions(cartRepository, cartProductRepository);
@@ -220,24 +210,15 @@ class CartServiceTest {
 	@DisplayName("deleteProduct - 장바구니 상품 삭제")
 	class DeleteProduct {
 
-		@AfterEach
-		void clearSecurityContext() {
-			SecurityContextHolder.clearContext();
-		}
-
 		@Test
 		@DisplayName("본인 장바구니 상품을 soft delete하고 저장한다")
 		void softDeletesOwnCartProduct() {
 			// given
-			SecurityContextHolder.getContext().setAuthentication(new TestingAuthenticationToken(
-				org.springframework.security.core.userdetails.User.withUsername("user").password("pw").roles("USER").build(),
-				null, "ROLE_USER"));
 			CartProduct cartProduct = new CartProduct(cart, product, option, 1, false);
-			given(securityUtil.getCurrentUser()).willReturn(user);
 			given(cartProductRepository.findByIdAndUserId(1L, user.getId())).willReturn(Optional.of(cartProduct));
 
 			// when
-			cartService.deleteProduct(1L);
+			cartService.deleteProduct(user, 1L);
 
 			// then
 			assertThat(cartProduct.isDeleted()).isTrue();

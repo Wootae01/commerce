@@ -346,7 +346,7 @@ class OrderPrepareTest extends PaymentIntegrationTestSupport {
 	// 주문서에는 장바구니에서 선택한 상품만 나온다. 담기만 하면 선택 안 된 상태다
 	private void selectAllCartProducts() {
 		for (Long cartProductId : allCartProductIds()) {
-			transactionTemplate.executeWithoutResult(status -> cartService.updateSelection(cartProductId, true));
+			transactionTemplate.executeWithoutResult(status -> cartService.updateSelection(user, cartProductId, true));
 		}
 	}
 
@@ -388,7 +388,7 @@ class OrderPrepareTest extends PaymentIntegrationTestSupport {
 
 	// 장바구니 담기는 실제 요청에서 open-in-view 세션 안에서 돈다. 테스트에서는 트랜잭션으로 같은 조건을 만든다
 	private void addToCart(Long productId, Long optionId, int quantity) {
-		transactionTemplate.executeWithoutResult(status -> cartService.addCart(productId, optionId, quantity));
+		transactionTemplate.executeWithoutResult(status -> cartService.addCart(user, productId, optionId, quantity));
 	}
 
 	// MockMvc는 직접 만든다. @AutoConfigureMockMvc를 쓰면 컨텍스트가 하나 더 생겨 테스트 MySQL 커넥션 한도를 넘는다
