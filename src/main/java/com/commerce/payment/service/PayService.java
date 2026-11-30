@@ -30,6 +30,7 @@ public class PayService {
 
 	private final OrderQueryService orderQueryService;
 	private final PaymentTxService paymentTxService;
+	private final CancelTxService cancelTxService;
 	private final PaymentApprovalService paymentApprovalService;
 	private final PaymentCancelService paymentCancelService;
 	private final PaymentRepository paymentRepository;
@@ -38,11 +39,11 @@ public class PayService {
 		Orders order = orderQueryService.findMyOrder(orderNumber, userId);
 
 		// 1. 주문 잠금 + 상태 전이 (→ CANCEL_REQUESTED) - 동시 취소 요청 방지
-		String paymentKey = paymentTxService.beginCancel(order.getId());
+		String paymentKey = cancelTxService.beginCancel(order.getId());
 
 		// paymentKey 없으면 결제를 하지 않은 주문 — 바로 취소
 		if (paymentKey == null || paymentKey.isEmpty()) {
-			paymentTxService.applyCancelSuccess(order.getId(), false);
+			cancelTxService.applyCancelSuccess(order.getId(), false);
 			return new CancelResponseDTO(true, orderNumber, LocalDateTime.now(), 0, "결제 안함", null, OrderStatus.CANCELED);
 		}
 

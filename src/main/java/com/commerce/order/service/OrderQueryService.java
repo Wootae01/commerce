@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
@@ -18,6 +19,7 @@ import com.commerce.admin.dto.AdminOrderListResponseDTO;
 import com.commerce.admin.dto.AdminOrderSearchCond;
 import com.commerce.common.code.GeneralResponseCode;
 import com.commerce.common.exception.ApiException;
+import com.commerce.order.domain.OrderProduct;
 import com.commerce.order.domain.Orders;
 import com.commerce.order.dto.OrderDetailResponseDTO;
 import com.commerce.order.dto.OrderHeaderRow;
@@ -36,7 +38,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * 주문 조회. 구매자 주문 목록·상세, 내 주문 찾기(결제가 씀), 관리자 주문 목록을 맡는다.
+ * 주문 조회. 구매자 주문 목록·상세, 내 주문 찾기·옵션별 수량(결제가 씀), 관리자 주문 목록을 맡는다.
  */
 @Service
 @RequiredArgsConstructor
@@ -144,6 +146,19 @@ public class OrderQueryService {
 			throw new ApiException(GeneralResponseCode.ORDER_NOT_FOUND);
 		}
 		return order;
+	}
+
+	/**
+	 * 주문의 옵션별 수량. 재고 차감·복원에 쓴다. 같은 옵션이 여러 줄이면 수량을 합친다.
+	 * @return 옵션 id → 수량
+	 */
+	public Map<Long, Integer> findQuantityByOptionId(Long orderId) {
+		List<OrderProduct> orderProducts = orderProductRepository.findOrderProductByOrderIdWithProduct(orderId);
+		return orderProducts.stream()
+			.collect(Collectors.groupingBy(
+				op -> op.getProductOption().getId(),
+				Collectors.summingInt(OrderProduct::getQuantity)
+			));
 	}
 
 	// 구매자 주문 상세(화면·API)

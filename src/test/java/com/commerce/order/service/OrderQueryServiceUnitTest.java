@@ -1,10 +1,9 @@
-package com.commerce.payment.service;
+package com.commerce.order.service;
 
 import com.commerce.order.domain.OrderProduct;
 import com.commerce.order.repository.OrderProductRepository;
 import com.commerce.product.domain.Product;
 import com.commerce.product.domain.ProductOption;
-import com.commerce.product.repository.ProductJdbcRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -17,29 +16,27 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.util.List;
 import java.util.Map;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.BDDMockito.verify;
 
 @ExtendWith(MockitoExtension.class)
-class PaymentTxServiceTest {
+class OrderQueryServiceUnitTest {
 
 	@InjectMocks
-	private PaymentTxService paymentTxService;
+	private OrderQueryService orderQueryService;
 
 	@Mock
 	private OrderProductRepository orderProductRepository;
-	@Mock
-	private ProductJdbcRepository productJdbcRepository;
 
 	private static final Long ORDER_ID = 1L;
 
 	@Nested
-	@DisplayName("updateStock - 주문 상품 재고 수정")
-	class UpdateStock {
+	@DisplayName("findQuantityByOptionId - 재고 차감·복원에 쓸 옵션별 수량")
+	class FindQuantityByOptionId {
 
 		@Test
-		@DisplayName("같은 상품의 다른 옵션은 옵션별로 재고를 수정한다")
-		void updatesStockPerOption() {
+		@DisplayName("같은 상품의 다른 옵션은 옵션별로 나눈다")
+		void separatesPerOption() {
 			// given - 한 상품의 옵션 M 2개, L 1개
 			Product product = createProduct(1L);
 			ProductOption m = createOption(10L, product);
@@ -50,14 +47,14 @@ class PaymentTxServiceTest {
 			));
 
 			// when
-			paymentTxService.updateStock(ORDER_ID, false);
+			Map<Long, Integer> result = orderQueryService.findQuantityByOptionId(ORDER_ID);
 
-			// then - 상품 단위로 합치지 않고 옵션마다 차감한다
-			verify(productJdbcRepository).updateOptionStock(Map.of(10L, 2, 11L, 1), false);
+			// then - 상품 단위로 합치지 않고 옵션마다 나눈다
+			assertThat(result).isEqualTo(Map.of(10L, 2, 11L, 1));
 		}
 
 		@Test
-		@DisplayName("같은 옵션이 여러 줄이면 수량을 합쳐 한 번에 수정한다")
+		@DisplayName("같은 옵션이 여러 줄이면 수량을 합친다")
 		void sumsQuantityOfSameOption() {
 			// given
 			Product product = createProduct(1L);
@@ -68,10 +65,10 @@ class PaymentTxServiceTest {
 			));
 
 			// when
-			paymentTxService.updateStock(ORDER_ID, true);
+			Map<Long, Integer> result = orderQueryService.findQuantityByOptionId(ORDER_ID);
 
 			// then
-			verify(productJdbcRepository).updateOptionStock(Map.of(10L, 5), true);
+			assertThat(result).isEqualTo(Map.of(10L, 5));
 		}
 	}
 
