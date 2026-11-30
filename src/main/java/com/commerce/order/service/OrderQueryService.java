@@ -29,8 +29,6 @@ import com.commerce.order.dto.OrderProductResponseDTO;
 import com.commerce.order.dto.OrderResponseDTO;
 import com.commerce.order.repository.OrderProductRepository;
 import com.commerce.order.repository.OrderRepository;
-import com.commerce.payment.domain.Payment;
-import com.commerce.payment.repository.PaymentRepository;
 import com.commerce.product.service.ProductQueryService;
 import com.commerce.user.domain.User;
 
@@ -50,7 +48,7 @@ public class OrderQueryService {
 	private final OrderProductRepository orderProductRepository;
 	private final ProductQueryService productQueryService;
 	private final OrderMapper orderMapper;
-	private final PaymentRepository paymentRepository;
+	private final PaymentInfoReader paymentInfoReader;
 
 	@Value("${app.image.default-path}")
 	private String imageDefaultPath;
@@ -164,7 +162,7 @@ public class OrderQueryService {
 	// 구매자 주문 상세(화면·API)
 	public OrderDetailResponseDTO getMyOrderDetail(String orderNumber, User user) {
 		Orders order = findMyOrder(orderNumber, user.getId());
-		Payment payment = paymentRepository.findByOrderId(order.getId()).orElse(null);
-		return orderMapper.toOrderDetailResponseDTO(order, payment, user);
+		PaymentInfoReader.PaymentInfo paymentInfo = paymentInfoReader.findByOrderId(order.getId()).orElse(null);
+		return orderMapper.toOrderDetailResponseDTO(order, paymentInfo, user);
 	}
 }

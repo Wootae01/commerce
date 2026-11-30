@@ -1,12 +1,8 @@
 package com.commerce.user.domain;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import com.commerce.common.domain.BaseUpdatableEntity;
 import com.commerce.common.enums.RoleType;
 import com.commerce.auth.dto.Oauth2Response;
-import com.commerce.order.domain.Orders;
 import jakarta.persistence.*;
 import lombok.*;
 import org.springframework.context.annotation.Primary;
@@ -21,9 +17,6 @@ public class User extends BaseUpdatableEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "user_id")
     private Long id;
-
-    @OneToMany(mappedBy = "user", fetch = FetchType.LAZY, orphanRemoval = true, cascade = CascadeType.ALL)
-    private List<Orders> orders = new ArrayList<>();
 
     private String username;
     private String customerPaymentKey; // 토스 페이먼츠 구매자 구분 값
