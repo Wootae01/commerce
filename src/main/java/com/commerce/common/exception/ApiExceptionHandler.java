@@ -44,7 +44,7 @@ public class ApiExceptionHandler {
 			log.warn("ApiException: code={}, uri={}, message={}", e.getResponseCode(), request.getRequestURI(),
 				e.getMessage());
 		}
-		return ErrorResponse.toResponseEntity(e.getResponseCode(), e.getMessage(), null);
+		return ErrorResponse.toResponseEntity(e.getResponseCode(), e.userMessage(), null);
 	}
 
 	// @RequestBody 검증 실패(MethodArgumentNotValidException)와 @ModelAttribute 검증 실패(BindException) 모두 처리

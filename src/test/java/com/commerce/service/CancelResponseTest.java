@@ -65,6 +65,36 @@ class CancelResponseTest extends PaymentIntegrationTestSupport {
 			.andExpect(jsonPath("$.data.cancelAmount").value(order.getFinalPrice()));
 	}
 
+	@Test
+	@DisplayName("API: 토스가 취소를 거절하면 우리 기본 문장 대신 토스가 준 거절 사유로 응답한다")
+	void api_rejected_tossMessage() throws Exception {
+		// given
+		Orders order = paidOrder();
+		stubCancel(order, 403, "{ \"code\": \"NOT_CANCELABLE_PAYMENT\", \"message\": \"취소 할 수 없는 결제 입니다.\" }");
+
+		// when then
+		mockMvc.perform(post("/api/orders/{orderNumber}/cancel", order.getOrderNumber())
+				.with(user("username"))
+				.with(csrf()))
+			.andExpect(status().isBadGateway())
+			.andExpect(jsonPath("$.message").value("취소 할 수 없는 결제 입니다."));
+	}
+
+	@Test
+	@DisplayName("API: 토스가 거절하면서 문장을 주지 않으면 우리 기본 문장으로 응답한다")
+	void api_rejectedWithoutMessage_defaultMessage() throws Exception {
+		// given
+		Orders order = paidOrder();
+		stubCancel(order, 403, "");
+
+		// when then
+		mockMvc.perform(post("/api/orders/{orderNumber}/cancel", order.getOrderNumber())
+				.with(user("username"))
+				.with(csrf()))
+			.andExpect(status().isBadGateway())
+			.andExpect(jsonPath("$.message").value("결제 취소에 실패했습니다."));
+	}
+
 	private void stubConnectionLost(Orders order) {
 		stubFor(post(urlEqualTo(cancelUrlOf(order)))
 			.willReturn(aResponse().withFault(Fault.CONNECTION_RESET_BY_PEER)));

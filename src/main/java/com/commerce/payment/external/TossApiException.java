@@ -27,6 +27,7 @@ public class TossApiException extends ApiException {
 	}
 
 	// 사용자에게 보여줄 문장. 토스가 준 문장(거절 사유)이 있으면 그것, 없으면 응답 코드의 기본 문장
+	@Override
 	public String userMessage() {
 		return tossMessage == null || tossMessage.isBlank() ? getMessage() : tossMessage;
 	}
