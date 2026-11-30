@@ -55,7 +55,7 @@ class CancelConsistencyTest extends PaymentIntegrationTestSupport {
 				.withBody("{ \"status\": \"CANCELED\", \"method\": \"카드\" }")));
 
 		// when
-		CancelResponseDTO response = payService.cancel(order.getOrderNumber(), userId);
+		CancelResponseDTO response = paymentFacade.cancel(order.getOrderNumber(), userId);
 
 		// then
 		assertThat(response.getOrderStatus()).isEqualTo(OrderStatus.CANCELED);
@@ -74,7 +74,7 @@ class CancelConsistencyTest extends PaymentIntegrationTestSupport {
 			.willReturn(aResponse().withFault(Fault.CONNECTION_RESET_BY_PEER)));
 
 		// when
-		CancelResponseDTO response = payService.cancel(order.getOrderNumber(), userId);
+		CancelResponseDTO response = paymentFacade.cancel(order.getOrderNumber(), userId);
 
 		// then - 예외 없이 처리 중을 돌려준다. 보정 스케줄러가 같은 키로 다시 요청해 끝낸다
 		assertThat(response.getOrderStatus()).isEqualTo(OrderStatus.CANCEL_REQUESTED);
@@ -99,7 +99,7 @@ class CancelConsistencyTest extends PaymentIntegrationTestSupport {
 		stubCancel(order, status, "{ \"code\": \"" + code + "\", \"message\": \"오류\" }");
 
 		// when
-		CancelResponseDTO response = payService.cancel(order.getOrderNumber(), userId);
+		CancelResponseDTO response = paymentFacade.cancel(order.getOrderNumber(), userId);
 
 		// then
 		assertThat(response.getOrderStatus()).isEqualTo(OrderStatus.CANCEL_REQUESTED);
@@ -116,7 +116,7 @@ class CancelConsistencyTest extends PaymentIntegrationTestSupport {
 		stubCancel(order, 400, "{ \"code\": \"ALREADY_PROCESSED_PAYMENT\", \"message\": \"이미 처리된 결제 입니다.\" }");
 
 		// when
-		assertThatThrownBy(() -> payService.cancel(order.getOrderNumber(), userId))
+		assertThatThrownBy(() -> paymentFacade.cancel(order.getOrderNumber(), userId))
 			.isInstanceOf(TossApiException.class);
 
 		// then
@@ -174,7 +174,7 @@ class CancelConsistencyTest extends PaymentIntegrationTestSupport {
 		stubCancel(order, 200, "{ not json");
 
 		// when
-		CancelResponseDTO response = payService.cancel(order.getOrderNumber(), userId);
+		CancelResponseDTO response = paymentFacade.cancel(order.getOrderNumber(), userId);
 
 		// then
 		assertThat(response.getOrderStatus()).isEqualTo(OrderStatus.CANCEL_REQUESTED);

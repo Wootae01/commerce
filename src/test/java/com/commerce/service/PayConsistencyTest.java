@@ -97,7 +97,7 @@ class PayConsistencyTest extends PaymentIntegrationTestSupport {
 			pool.submit(() -> {
 				try {
 					start.await();
-					payService.confirm(req, userId);
+					paymentFacade.confirm(req, userId);
 					success.incrementAndGet();
 				} catch (Throwable e) {
 					synchronized (failures) {
@@ -138,7 +138,7 @@ class PayConsistencyTest extends PaymentIntegrationTestSupport {
 			""");
 
 		// when
-		OrderStatus result = payService.confirm(req, userId);
+		OrderStatus result = paymentFacade.confirm(req, userId);
 
 		// then - 토스에서는 결제 완료 → 우리 주문도 PAID, 재고는 차감된 상태 유지
 		assertThat(result).isEqualTo(OrderStatus.PAID);
@@ -161,7 +161,7 @@ class PayConsistencyTest extends PaymentIntegrationTestSupport {
 		stubGetPayment(req.getPaymentKey(), "{ \"status\": \"" + tossStatus + "\" }");
 
 		// when
-		OrderStatus result = payService.confirm(req, userId);
+		OrderStatus result = paymentFacade.confirm(req, userId);
 
 		// then
 		assertThat(result).isEqualTo(OrderStatus.PAYMENT_FAILED);
@@ -179,7 +179,7 @@ class PayConsistencyTest extends PaymentIntegrationTestSupport {
 		PayConfirmDTO req = new PayConfirmDTO(UUID.randomUUID().toString(), order.getOrderNumber(), order.getFinalPrice());
 
 		// when
-		payService.confirm(req, userId);
+		paymentFacade.confirm(req, userId);
 
 		// then
 		verify(1, postRequestedFor(urlEqualTo("/v1/payments/confirm"))
@@ -195,7 +195,7 @@ class PayConsistencyTest extends PaymentIntegrationTestSupport {
 		PayConfirmDTO req = new PayConfirmDTO(UUID.randomUUID().toString(), order.getOrderNumber(), order.getFinalPrice());
 
 		// when
-		OrderStatus result = payService.confirm(req, userId);
+		OrderStatus result = paymentFacade.confirm(req, userId);
 
 		// then
 		assertThat(result).isEqualTo(OrderStatus.PAID);
@@ -223,7 +223,7 @@ class PayConsistencyTest extends PaymentIntegrationTestSupport {
 		PayConfirmDTO req = new PayConfirmDTO(UUID.randomUUID().toString(), order.getOrderNumber(), order.getFinalPrice());
 
 		// when
-		OrderStatus result = payService.confirm(req, userId);
+		OrderStatus result = paymentFacade.confirm(req, userId);
 
 		// then
 		assertThat(result).isEqualTo(OrderStatus.PAID);
@@ -247,7 +247,7 @@ class PayConsistencyTest extends PaymentIntegrationTestSupport {
 			""");
 
 		// when
-		OrderStatus result = payService.confirm(req, userId);
+		OrderStatus result = paymentFacade.confirm(req, userId);
 
 		// then
 		assertThat(result).isEqualTo(OrderStatus.PAID);
@@ -269,7 +269,7 @@ class PayConsistencyTest extends PaymentIntegrationTestSupport {
 		PayConfirmDTO req = new PayConfirmDTO(UUID.randomUUID().toString(), order.getOrderNumber(), order.getFinalPrice());
 
 		// when
-		OrderStatus result = payService.confirm(req, userId);
+		OrderStatus result = paymentFacade.confirm(req, userId);
 
 		// then
 		assertThat(result).isEqualTo(OrderStatus.PAID);
@@ -297,7 +297,7 @@ class PayConsistencyTest extends PaymentIntegrationTestSupport {
 		PayConfirmDTO req = new PayConfirmDTO(UUID.randomUUID().toString(), order.getOrderNumber(), order.getFinalPrice());
 
 		// when
-		OrderStatus result = payService.confirm(req, userId);
+		OrderStatus result = paymentFacade.confirm(req, userId);
 
 		// then
 		assertThat(result).isEqualTo(OrderStatus.PAYMENT_FAILED);
@@ -326,7 +326,7 @@ class PayConsistencyTest extends PaymentIntegrationTestSupport {
 			""");
 
 		// when
-		OrderStatus result = payService.confirm(req, userId);
+		OrderStatus result = paymentFacade.confirm(req, userId);
 
 		// then - 토스에서는 결제 완료 → 재고를 복원하지 않고 PAID
 		assertThat(result).isEqualTo(OrderStatus.PAID);
@@ -359,7 +359,7 @@ class PayConsistencyTest extends PaymentIntegrationTestSupport {
 			"{ \"status\": \"" + tossStatus + "\", \"method\": \"카드\", \"approvedAt\": \"2026-01-03T01:23:45+09:00\" }");
 
 		// when
-		OrderStatus result = payService.confirm(req, userId);
+		OrderStatus result = paymentFacade.confirm(req, userId);
 
 		// then
 		assertThat(result).isEqualTo(expected);
@@ -390,7 +390,7 @@ class PayConsistencyTest extends PaymentIntegrationTestSupport {
 			""");
 
 		// when
-		OrderStatus result = payService.confirm(req, userId);
+		OrderStatus result = paymentFacade.confirm(req, userId);
 
 		// then
 		assertThat(result).isEqualTo(OrderStatus.PAID);
@@ -416,7 +416,7 @@ class PayConsistencyTest extends PaymentIntegrationTestSupport {
 		PayConfirmDTO req = new PayConfirmDTO(UUID.randomUUID().toString(), order.getOrderNumber(), order.getFinalPrice());
 
 		// when
-		OrderStatus result = payService.confirm(req, userId);
+		OrderStatus result = paymentFacade.confirm(req, userId);
 
 		// then - 결과를 모르므로 재고는 차감된 채로 둔다. 토스가 처리 중이라고 알려 줬으니 재요청·조회하지 않는다
 		assertThat(result).isEqualTo(OrderStatus.PAYMENT_PENDING);
@@ -433,10 +433,10 @@ class PayConsistencyTest extends PaymentIntegrationTestSupport {
 		// given
 		Orders order = prepareOrder();
 		PayConfirmDTO req = new PayConfirmDTO(UUID.randomUUID().toString(), order.getOrderNumber(), order.getFinalPrice());
-		payService.confirm(req, userId);
+		paymentFacade.confirm(req, userId);
 
 		// when - 새로고침·재전송
-		OrderStatus result = payService.confirm(req, userId);
+		OrderStatus result = paymentFacade.confirm(req, userId);
 
 		// then
 		assertThat(result).isEqualTo(OrderStatus.PAID);
@@ -457,10 +457,10 @@ class PayConsistencyTest extends PaymentIntegrationTestSupport {
 					{ "code": "IDEMPOTENT_REQUEST_PROCESSING", "message": "이전 멱등 요청이 처리중이에요." }
 					""")));
 		PayConfirmDTO req = new PayConfirmDTO(UUID.randomUUID().toString(), order.getOrderNumber(), order.getFinalPrice());
-		payService.confirm(req, userId);
+		paymentFacade.confirm(req, userId);
 
 		// when
-		OrderStatus result = payService.confirm(req, userId);
+		OrderStatus result = paymentFacade.confirm(req, userId);
 
 		// then
 		assertThat(result).isEqualTo(OrderStatus.PAYMENT_PENDING);
@@ -480,7 +480,7 @@ class PayConsistencyTest extends PaymentIntegrationTestSupport {
 			""");
 
 		// when
-		OrderStatus result = payService.confirm(req, userId);
+		OrderStatus result = paymentFacade.confirm(req, userId);
 
 		// then
 		assertThat(result).isEqualTo(OrderStatus.PAYMENT_PENDING);
@@ -505,7 +505,7 @@ class PayConsistencyTest extends PaymentIntegrationTestSupport {
 					""")));
 
 		// when 1 - 결제 여부를 알 수 없으므로 임의로 취소/승인하지 않고 보류 상태로 둔다
-		OrderStatus result = payService.confirm(req, userId);
+		OrderStatus result = paymentFacade.confirm(req, userId);
 
 		// then 1
 		assertThat(result).isEqualTo(OrderStatus.PAYMENT_PENDING);
@@ -565,7 +565,7 @@ class PayConsistencyTest extends PaymentIntegrationTestSupport {
 
 		// when
 		ExecutorService pool = Executors.newFixedThreadPool(2);
-		Future<OrderStatus> confirmResult = pool.submit(() -> payService.confirm(req, userId));
+		Future<OrderStatus> confirmResult = pool.submit(() -> paymentFacade.confirm(req, userId));
 		Future<?> schedulerRun = pool.submit(() -> {
 			confirmInFlight.await();
 			paymentRecoveryScheduler.recoverPendingPayments();

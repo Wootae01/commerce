@@ -42,10 +42,10 @@ class PaymentInfoReadTest extends PaymentIntegrationTestSupport {
 		stubConfirm(200, """
 			{ "method": "카드", "approvedAt": "2026-01-03T01:23:45+09:00" }
 			""");
-		payService.confirm(confirmRequestOf(order), userId);
+		paymentFacade.confirm(confirmRequestOf(order), userId);
 
 		// when
-		PaySuccessDTO result = payService.getPaymentResult(order.getOrderNumber(), userId);
+		PaySuccessDTO result = paymentFacade.getPaymentResult(order.getOrderNumber(), userId);
 
 		// then
 		assertThat(result.getOrderNumber()).isEqualTo(order.getOrderNumber());
@@ -63,10 +63,10 @@ class PaymentInfoReadTest extends PaymentIntegrationTestSupport {
 		stubConfirm(409, """
 			{ "code": "IDEMPOTENT_REQUEST_PROCESSING", "message": "이전 멱등 요청이 처리중이에요." }
 			""");
-		payService.confirm(confirmRequestOf(order), userId);
+		paymentFacade.confirm(confirmRequestOf(order), userId);
 
 		// when
-		PaySuccessDTO result = payService.getPaymentResult(order.getOrderNumber(), userId);
+		PaySuccessDTO result = paymentFacade.getPaymentResult(order.getOrderNumber(), userId);
 
 		// then
 		assertThat(result.getMethod()).isEqualTo("기타");
@@ -82,7 +82,7 @@ class PaymentInfoReadTest extends PaymentIntegrationTestSupport {
 		stubConfirm(200, """
 			{ "method": "간편결제", "approvedAt": "2026-01-03T01:23:45+09:00" }
 			""");
-		payService.confirm(confirmRequestOf(order), userId);
+		paymentFacade.confirm(confirmRequestOf(order), userId);
 		User user = userRepository.findById(userId).orElseThrow();
 
 		// when
@@ -160,7 +160,7 @@ class PaymentInfoReadTest extends PaymentIntegrationTestSupport {
 	private Orders paidOrder(String tossMethod) {
 		Orders order = prepareOrder();
 		stubConfirm(200, "{ \"method\": \"" + tossMethod + "\", \"approvedAt\": \"2026-01-03T01:23:45+09:00\" }");
-		payService.confirm(confirmRequestOf(order), userId);
+		paymentFacade.confirm(confirmRequestOf(order), userId);
 		return order;
 	}
 

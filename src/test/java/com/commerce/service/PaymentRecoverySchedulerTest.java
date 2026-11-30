@@ -138,12 +138,12 @@ class PaymentRecoverySchedulerTest extends PaymentIntegrationTestSupport {
 		stubConfirm(200, """
 			{ "method": "카드", "approvedAt": "2026-01-03T01:23:45+09:00" }
 			""");
-		payService.confirm(confirmRequestOf(paid), userId);
+		paymentFacade.confirm(confirmRequestOf(paid), userId);
 		Orders failed = prepareOrder();
 		stubConfirm(400, """
 			{ "code": "REJECT_CARD_PAYMENT", "message": "에러" }
 			""");
-		payService.confirm(confirmRequestOf(failed), userId);
+		paymentFacade.confirm(confirmRequestOf(failed), userId);
 
 		// PENDING이 아닌 주문은 오래됐어도 대상이 아니다
 		LocalDateTime twoMinutesAgo = LocalDateTime.now().minusMinutes(2);
@@ -370,7 +370,7 @@ class PaymentRecoverySchedulerTest extends PaymentIntegrationTestSupport {
 	private Orders pendingOrder() {
 		Orders order = prepareOrder();
 		stubConfirmProcessing();
-		OrderStatus result = payService.confirm(confirmRequestOf(order), userId);
+		OrderStatus result = paymentFacade.confirm(confirmRequestOf(order), userId);
 		assertThat(result).isEqualTo(OrderStatus.PAYMENT_PENDING);
 		resetAllRequests();
 		return orderRepository.findByOrderNumber(order.getOrderNumber()).orElseThrow();

@@ -51,7 +51,7 @@ class PaymentLossScenarioTest extends PaymentIntegrationTestSupport {
 
 		// when 1 - 장애 구간에 확정 요청
 		try {
-			payService.confirm(req, userId);
+			paymentFacade.confirm(req, userId);
 		} catch (Exception e) {
 			log.info("확정 요청 예외: {}", e.toString());
 		}

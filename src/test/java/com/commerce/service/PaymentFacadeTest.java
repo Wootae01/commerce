@@ -45,7 +45,7 @@ import com.commerce.product.repository.ProductRepository;
 import com.commerce.product.repository.ProductOptionRepository;
 import com.commerce.user.repository.UserRepository;
 import com.commerce.common.util.SecurityUtil;
-import com.commerce.payment.service.PayService;
+import com.commerce.payment.service.PaymentFacade;
 import com.commerce.order.service.OrderCommandService;
 import com.commerce.cart.service.CartService;
 
@@ -57,13 +57,13 @@ import lombok.extern.slf4j.Slf4j;
 @TestPropertySource(properties = {
 	"toss.base-url=${wiremock.server.baseUrl}"
 })
-class PayServiceTest {
+class PaymentFacadeTest {
 
 	@Value("${wiremock.server.baseUrl}")
 	String wireMockBaseUrl; // 자동으로 넣어줌
 
 	@Autowired
-	private PayService payService;
+	private PaymentFacade paymentFacade;
 
 	@Autowired
 	private OrderCommandService orderCommandService;
@@ -165,7 +165,7 @@ class PayServiceTest {
 		PayConfirmDTO payConfirmDTO = new PayConfirmDTO(paymentKey, orderNumber, amount);
 
 		// when
-		payService.confirm(payConfirmDTO,user.getId());
+		paymentFacade.confirm(payConfirmDTO,user.getId());
 
 		// then
 		ProductOption afterOption = productOptionRepository.findById(option.getId()).orElseThrow();
@@ -240,7 +240,7 @@ class PayServiceTest {
 
 			pool.submit(() -> {
 				try {
-					payService.confirm(reqs.get(index), userId);
+					paymentFacade.confirm(reqs.get(index), userId);
 				} catch (Exception e) {
 					fail.incrementAndGet();
 					log.error("pay confirm 실패", e);
@@ -310,13 +310,13 @@ class PayServiceTest {
 		// when - 첫 번째 주문 성공
 		PayConfirmDTO req1 = new PayConfirmDTO(
 			UUID.randomUUID().toString(), order1.getOrderNumber(), order1.getFinalPrice());
-		payService.confirm(req1, userId);
+		paymentFacade.confirm(req1, userId);
 
 		// 두 번째 주문 - 재고 부족으로 토스 호출 전 실패
 		PayConfirmDTO req2 = new PayConfirmDTO(
 			UUID.randomUUID().toString(), order2.getOrderNumber(), order2.getFinalPrice());
 
-		assertThatThrownBy(() -> payService.confirm(req2, userId))
+		assertThatThrownBy(() -> paymentFacade.confirm(req2, userId))
 			.isInstanceOf(Exception.class);
 
 		// then - 토스 confirm은 1번만 호출됨 (두 번째는 재고 차감 단계에서 실패)
@@ -369,7 +369,7 @@ class PayServiceTest {
 		PayConfirmDTO req = new PayConfirmDTO(
 			UUID.randomUUID().toString(), order.getOrderNumber(), order.getFinalPrice());
 
-		OrderStatus result = payService.confirm(req, userId);
+		OrderStatus result = paymentFacade.confirm(req, userId);
 
 		// then - 재고 복원, 주문 결제 실패
 		ProductOption afterOption = productOptionRepository.findById(option.getId()).orElseThrow();
@@ -416,7 +416,7 @@ class PayServiceTest {
 		Orders order = orderCommandService.prepareOrder(user, dto);
 
 		// when
-		payService.confirm(new PayConfirmDTO(
+		paymentFacade.confirm(new PayConfirmDTO(
 			UUID.randomUUID().toString(), order.getOrderNumber(), order.getFinalPrice()), userId);
 
 		// then - L만 2개 줄고 M은 그대로
