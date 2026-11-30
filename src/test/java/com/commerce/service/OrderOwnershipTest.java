@@ -80,7 +80,7 @@ class OrderOwnershipTest extends PaymentIntegrationTestSupport {
 		PayConfirmDTO req = new PayConfirmDTO("paymentKey", order.getOrderNumber(), order.getFinalPrice());
 
 		// when & then
-		assertThatThrownBy(() -> payService.confirm(req, otherUserId))
+		assertThatThrownBy(() -> paymentFacade.confirm(req, otherUserId))
 			.isInstanceOf(ApiException.class)
 			.extracting("responseCode").isEqualTo(GeneralResponseCode.ORDER_NOT_FOUND);
 		verify(tossPaymentClient, never()).confirm(any());
@@ -95,7 +95,7 @@ class OrderOwnershipTest extends PaymentIntegrationTestSupport {
 		Orders order = prepareOrder();
 
 		// when & then
-		assertThatThrownBy(() -> payService.cancel(order.getOrderNumber(), otherUserId))
+		assertThatThrownBy(() -> paymentFacade.cancel(order.getOrderNumber(), otherUserId))
 			.isInstanceOf(ApiException.class)
 			.extracting("responseCode").isEqualTo(GeneralResponseCode.ORDER_NOT_FOUND);
 		assertThat(statusOf(order)).isEqualTo(OrderStatus.READY);

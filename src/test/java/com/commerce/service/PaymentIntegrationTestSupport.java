@@ -32,7 +32,7 @@ import com.commerce.order.service.OrderQueryService;
 import com.commerce.payment.dto.PayConfirmDTO;
 import com.commerce.payment.external.TossPaymentClient;
 import com.commerce.payment.scheduler.PaymentRecoveryScheduler;
-import com.commerce.payment.service.PayService;
+import com.commerce.payment.service.PaymentFacade;
 import com.commerce.payment.repository.PaymentRepository;
 import com.commerce.product.domain.Product;
 import com.commerce.product.domain.ProductOption;
@@ -60,7 +60,7 @@ abstract class PaymentIntegrationTestSupport {
 	static final int INITIAL_STOCK = 10;
 	static final String TOSS_SECRET_KEY = "test_sk_commerce";
 
-	@Autowired PayService payService;
+	@Autowired PaymentFacade paymentFacade;
 	@Autowired PaymentRecoveryScheduler paymentRecoveryScheduler;
 	@Autowired OrderQueryService orderQueryService;
 	@Autowired OrderCommandService orderCommandService;
@@ -140,7 +140,7 @@ abstract class PaymentIntegrationTestSupport {
 					{ "status": "DONE", "method": "카드", "approvedAt": "2026-01-03T01:23:45+09:00" }
 					""")));
 		Orders order = prepareOrder();
-		OrderStatus status = payService.confirm(
+		OrderStatus status = paymentFacade.confirm(
 			new PayConfirmDTO("pk-" + UUID.randomUUID(), order.getOrderNumber(), order.getFinalPrice()), userId);
 		assertThat(status).as("준비: 결제 확정").isEqualTo(OrderStatus.PAID);
 		return order;

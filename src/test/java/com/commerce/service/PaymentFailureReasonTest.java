@@ -49,11 +49,11 @@ class PaymentFailureReasonTest extends PaymentIntegrationTestSupport {
 			""");
 
 		// when
-		OrderStatus status = payService.confirm(confirmRequestOf(order), userId);
+		OrderStatus status = paymentFacade.confirm(confirmRequestOf(order), userId);
 
 		// then
 		assertThat(status).isEqualTo(OrderStatus.PAYMENT_FAILED);
-		PaySuccessDTO result = payService.getPaymentResult(order.getOrderNumber(), userId);
+		PaySuccessDTO result = paymentFacade.getPaymentResult(order.getOrderNumber(), userId);
 		assertThat(result.getFailureMessage()).isEqualTo("카드사에서 승인을 거절했습니다.");
 		assertThat(paymentOf(order).getFailureCode()).isEqualTo("REJECT_CARD_COMPANY");
 	}
@@ -70,11 +70,11 @@ class PaymentFailureReasonTest extends PaymentIntegrationTestSupport {
 				.withBody("<html>Bad Request</html>")));
 
 		// when
-		OrderStatus status = payService.confirm(confirmRequestOf(order), userId);
+		OrderStatus status = paymentFacade.confirm(confirmRequestOf(order), userId);
 
 		// then
 		assertThat(status).isEqualTo(OrderStatus.PAYMENT_FAILED);
-		PaySuccessDTO result = payService.getPaymentResult(order.getOrderNumber(), userId);
+		PaySuccessDTO result = paymentFacade.getPaymentResult(order.getOrderNumber(), userId);
 		assertThat(result.getFailureMessage()).isEqualTo("결제 승인에 실패했습니다.");
 		assertThat(paymentOf(order).getFailureCode()).isNull();
 	}
@@ -94,11 +94,11 @@ class PaymentFailureReasonTest extends PaymentIntegrationTestSupport {
 			""");
 
 		// when
-		OrderStatus status = payService.confirm(req, userId);
+		OrderStatus status = paymentFacade.confirm(req, userId);
 
 		// then
 		assertThat(status).isEqualTo(OrderStatus.PAYMENT_FAILED);
-		PaySuccessDTO result = payService.getPaymentResult(order.getOrderNumber(), userId);
+		PaySuccessDTO result = paymentFacade.getPaymentResult(order.getOrderNumber(), userId);
 		assertThat(result.getFailureMessage()).isEqualTo("한도초과 혹은 잔액부족으로 결제에 실패했습니다.");
 		assertThat(paymentOf(order).getFailureCode()).isEqualTo("REJECT_CARD_PAYMENT");
 	}
@@ -118,11 +118,11 @@ class PaymentFailureReasonTest extends PaymentIntegrationTestSupport {
 			""");
 
 		// when
-		OrderStatus status = payService.confirm(req, userId);
+		OrderStatus status = paymentFacade.confirm(req, userId);
 
 		// then
 		assertThat(status).isEqualTo(OrderStatus.PAYMENT_FAILED);
-		PaySuccessDTO result = payService.getPaymentResult(order.getOrderNumber(), userId);
+		PaySuccessDTO result = paymentFacade.getPaymentResult(order.getOrderNumber(), userId);
 		assertThat(result.getFailureMessage()).isEqualTo("결제가 승인되지 않았습니다.");
 		assertThat(paymentOf(order).getFailureCode()).isEqualTo("REJECT_CARD_PAYMENT");
 	}
@@ -146,11 +146,11 @@ class PaymentFailureReasonTest extends PaymentIntegrationTestSupport {
 			""".formatted(tossStatus));
 
 		// when
-		OrderStatus status = payService.confirm(req, userId);
+		OrderStatus status = paymentFacade.confirm(req, userId);
 
 		// then
 		assertThat(status).isEqualTo(OrderStatus.PAYMENT_FAILED);
-		PaySuccessDTO result = payService.getPaymentResult(order.getOrderNumber(), userId);
+		PaySuccessDTO result = paymentFacade.getPaymentResult(order.getOrderNumber(), userId);
 		assertThat(result.getFailureMessage()).isEqualTo(expectedMessage);
 		assertThat(paymentOf(order).getFailureCode()).isEqualTo(tossStatus);
 	}
@@ -163,7 +163,7 @@ class PaymentFailureReasonTest extends PaymentIntegrationTestSupport {
 		stubConfirm(409, """
 			{ "code": "IDEMPOTENT_REQUEST_PROCESSING", "message": "이전 멱등 요청이 처리중이에요." }
 			""");
-		payService.confirm(confirmRequestOf(order), userId);
+		paymentFacade.confirm(confirmRequestOf(order), userId);
 		markUpdatedAt(order, LocalDateTime.now().minusMinutes(2));
 		stubConfirm(403, """
 			{ "code": "REJECT_CARD_COMPANY", "message": "카드사에서 승인을 거절했습니다." }

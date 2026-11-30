@@ -23,7 +23,7 @@ import com.commerce.common.enums.OrderStatus;
 import com.commerce.order.domain.Orders;
 import com.commerce.payment.dto.CancelResponseDTO;
 import com.commerce.payment.external.TossApiException;
-import com.commerce.payment.service.PaymentTxService;
+import com.commerce.payment.service.CancelTxService;
 import com.github.tomakehurst.wiremock.http.Fault;
 import com.github.tomakehurst.wiremock.stubbing.Scenario;
 
@@ -34,7 +34,7 @@ import com.github.tomakehurst.wiremock.stubbing.Scenario;
  */
 class CancelConsistencyTest extends PaymentIntegrationTestSupport {
 
-	@Autowired PaymentTxService paymentTxService;
+	@Autowired CancelTxService cancelTxService;
 
 	@Test
 	@DisplayName("취소 응답이 끊기면 같은 멱등키로 1번 다시 요청하고, 200이면 CANCELED·재고 복원 1번으로 끝난다")
@@ -55,7 +55,7 @@ class CancelConsistencyTest extends PaymentIntegrationTestSupport {
 				.withBody("{ \"status\": \"CANCELED\", \"method\": \"카드\" }")));
 
 		// when
-		CancelResponseDTO response = payService.cancel(order.getOrderNumber(), userId);
+		CancelResponseDTO response = paymentFacade.cancel(order.getOrderNumber(), userId);
 
 		// then
 		assertThat(response.getOrderStatus()).isEqualTo(OrderStatus.CANCELED);
@@ -74,7 +74,7 @@ class CancelConsistencyTest extends PaymentIntegrationTestSupport {
 			.willReturn(aResponse().withFault(Fault.CONNECTION_RESET_BY_PEER)));
 
 		// when
-		CancelResponseDTO response = payService.cancel(order.getOrderNumber(), userId);
+		CancelResponseDTO response = paymentFacade.cancel(order.getOrderNumber(), userId);
 
 		// then - 예외 없이 처리 중을 돌려준다. 보정 스케줄러가 같은 키로 다시 요청해 끝낸다
 		assertThat(response.getOrderStatus()).isEqualTo(OrderStatus.CANCEL_REQUESTED);
@@ -99,7 +99,7 @@ class CancelConsistencyTest extends PaymentIntegrationTestSupport {
 		stubCancel(order, status, "{ \"code\": \"" + code + "\", \"message\": \"오류\" }");
 
 		// when
-		CancelResponseDTO response = payService.cancel(order.getOrderNumber(), userId);
+		CancelResponseDTO response = paymentFacade.cancel(order.getOrderNumber(), userId);
 
 		// then
 		assertThat(response.getOrderStatus()).isEqualTo(OrderStatus.CANCEL_REQUESTED);
@@ -116,7 +116,7 @@ class CancelConsistencyTest extends PaymentIntegrationTestSupport {
 		stubCancel(order, 400, "{ \"code\": \"ALREADY_PROCESSED_PAYMENT\", \"message\": \"이미 처리된 결제 입니다.\" }");
 
 		// when
-		assertThatThrownBy(() -> payService.cancel(order.getOrderNumber(), userId))
+		assertThatThrownBy(() -> paymentFacade.cancel(order.getOrderNumber(), userId))
 			.isInstanceOf(TossApiException.class);
 
 		// then
@@ -130,7 +130,7 @@ class CancelConsistencyTest extends PaymentIntegrationTestSupport {
 	void applyCancelSuccess_concurrent_restoredOnce() throws Exception {
 		// given - 취소 처리 중인 주문
 		Orders order = paidOrder();
-		paymentTxService.beginCancel(order.getId());
+		cancelTxService.beginCancel(order.getId());
 
 		// 먼저 들어온 반영이 재고를 복원하는 중(주문 락을 잡은 채)에 멈추게 한다
 		CountDownLatch firstPaused = new CountDownLatch(1);
@@ -146,10 +146,10 @@ class CancelConsistencyTest extends PaymentIntegrationTestSupport {
 
 		// when
 		ExecutorService pool = Executors.newFixedThreadPool(2);
-		Future<OrderStatus> first = pool.submit(() -> paymentTxService.applyCancelSuccess(order.getId(), true));
+		Future<OrderStatus> first = pool.submit(() -> cancelTxService.applyCancelSuccess(order.getId(), true));
 		assertThat(firstPaused.await(5, TimeUnit.SECONDS)).isTrue();
 
-		Future<OrderStatus> second = pool.submit(() -> paymentTxService.applyCancelSuccess(order.getId(), true));
+		Future<OrderStatus> second = pool.submit(() -> cancelTxService.applyCancelSuccess(order.getId(), true));
 		// - 락이 없으면: 두 번째 반영도 취소 처리 중을 보고 재고를 한 번 더 복원한다
 		// - 락이 있으면: 첫 반영이 끝날 때까지 기다렸다가 CANCELED를 보고 아무것도 하지 않는다
 		Thread.sleep(1000);
@@ -174,7 +174,7 @@ class CancelConsistencyTest extends PaymentIntegrationTestSupport {
 		stubCancel(order, 200, "{ not json");
 
 		// when
-		CancelResponseDTO response = payService.cancel(order.getOrderNumber(), userId);
+		CancelResponseDTO response = paymentFacade.cancel(order.getOrderNumber(), userId);
 
 		// then
 		assertThat(response.getOrderStatus()).isEqualTo(OrderStatus.CANCEL_REQUESTED);

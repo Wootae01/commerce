@@ -34,7 +34,7 @@ public class PaymentCancelService {
 	static final String CANCEL_REASON = "단순 변심";
 
 	private final TossPaymentClient tossPaymentClient;
-	private final PaymentTxService paymentTxService;
+	private final CancelTxService cancelTxService;
 
 	// CANCEL_REQUESTED 주문의 취소를 요청하고 반영한 뒤 주문 상태를 돌려준다
 	// 응답을 모르면 같은 키로 최대 maxRetries번 다시 요청한다. 토스가 거절하면 PAID로 되돌리고 TossApiException을 던진다
@@ -56,7 +56,7 @@ public class PaymentCancelService {
 			return keepCancelRequested(order, e);
 		}
 
-		return new CancelResult(paymentTxService.applyCancelSuccess(order.getId(), true), false);
+		return new CancelResult(cancelTxService.applyCancelSuccess(order.getId(), true), false);
 	}
 
 	private CancelResult keepCancelRequested(Orders order, Exception e) {
@@ -95,6 +95,6 @@ public class PaymentCancelService {
 
 	private void revert(Orders order, Exception e) {
 		log.error("토스 취소 실패, 주문 상태 복원: orderNumber={}", order.getOrderNumber(), e);
-		paymentTxService.revertCancelRequest(order.getId());
+		cancelTxService.revertCancelRequest(order.getId());
 	}
 }

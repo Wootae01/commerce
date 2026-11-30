@@ -18,10 +18,15 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
+/**
+ * 결제 확정·취소·결과 조회의 진입점. 컨트롤러는 이것만 부른다.
+ * 트랜잭션을 갖지 않는다. 토스를 부르는 동안 주문 락을 잡지 않도록, DB 반영은 {@link PaymentTxService}·{@link CancelTxService}의
+ * 짧은 트랜잭션으로, 토스 호출은 {@link PaymentApprovalService}·{@link PaymentCancelService}로 나눠 순서대로 엮는다.
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class PayService {
+public class PaymentFacade {
 
 	// 사용자가 기다리는 중이라, 응답을 모르면 그 자리에서 같은 멱등키로 1번만 다시 요청한다. 그래도 모르면 202 확인 중
 	private static final int CONFIRM_MAX_RETRIES = 1;
@@ -30,6 +35,7 @@ public class PayService {
 
 	private final OrderQueryService orderQueryService;
 	private final PaymentTxService paymentTxService;
+	private final CancelTxService cancelTxService;
 	private final PaymentApprovalService paymentApprovalService;
 	private final PaymentCancelService paymentCancelService;
 	private final PaymentRepository paymentRepository;
@@ -38,11 +44,11 @@ public class PayService {
 		Orders order = orderQueryService.findMyOrder(orderNumber, userId);
 
 		// 1. 주문 잠금 + 상태 전이 (→ CANCEL_REQUESTED) - 동시 취소 요청 방지
-		String paymentKey = paymentTxService.beginCancel(order.getId());
+		String paymentKey = cancelTxService.beginCancel(order.getId());
 
 		// paymentKey 없으면 결제를 하지 않은 주문 — 바로 취소
 		if (paymentKey == null || paymentKey.isEmpty()) {
-			paymentTxService.applyCancelSuccess(order.getId(), false);
+			cancelTxService.applyCancelSuccess(order.getId(), false);
 			return new CancelResponseDTO(true, orderNumber, LocalDateTime.now(), 0, "결제 안함", null, OrderStatus.CANCELED);
 		}
 

@@ -26,7 +26,7 @@ import com.commerce.order.service.OrderCheckoutService;
 import com.commerce.order.service.OrderCommandService;
 import com.commerce.order.service.OrderQueryService;
 import com.commerce.payment.dto.CancelResponseDTO;
-import com.commerce.payment.service.PayService;
+import com.commerce.payment.service.PaymentFacade;
 import com.commerce.user.domain.User;
 
 import jakarta.validation.Valid;
@@ -43,7 +43,7 @@ public class OrderApiController {
 	private final OrderCommandService orderCommandService;
 	private final OrderCheckoutService orderCheckoutService;
 	private final OrderMapper orderMapper;
-	private final PayService payService;
+	private final PaymentFacade paymentFacade;
 	private final SecurityUtil securityUtil;
 
 	// 장바구니에서 선택한 상품으로 주문서 조회
@@ -95,7 +95,7 @@ public class OrderApiController {
 	@PostMapping("/{orderNumber}/cancel")
 	public ResponseEntity<GeneralResponse<CancelResponseDTO>> cancelOrder(@PathVariable String orderNumber) {
 		Long userId = securityUtil.getCurrentUser().getId();
-		CancelResponseDTO result = payService.cancel(orderNumber, userId);
+		CancelResponseDTO result = paymentFacade.cancel(orderNumber, userId);
 		return GeneralResponse.toResponseEntity(CancelResponseCode.from(result.getOrderStatus()), result);
 	}
 }

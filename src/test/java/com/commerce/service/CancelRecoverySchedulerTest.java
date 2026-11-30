@@ -179,7 +179,7 @@ class CancelRecoverySchedulerTest extends PaymentIntegrationTestSupport {
 		Orders order = paidOrder();
 		stubFor(post(urlEqualTo(cancelUrlOf(order)))
 			.willReturn(aResponse().withFault(Fault.CONNECTION_RESET_BY_PEER)));
-		CancelResponseDTO response = payService.cancel(order.getOrderNumber(), userId);
+		CancelResponseDTO response = paymentFacade.cancel(order.getOrderNumber(), userId);
 		assertThat(response.getOrderStatus()).as("준비: 취소 처리 중").isEqualTo(OrderStatus.CANCEL_REQUESTED);
 		resetAllRequests();
 		return order;

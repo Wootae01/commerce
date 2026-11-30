@@ -15,7 +15,7 @@ import com.commerce.common.enums.OrderStatus;
 import com.commerce.common.util.SecurityUtil;
 import com.commerce.payment.dto.PayConfirmDTO;
 import com.commerce.payment.dto.PaySuccessDTO;
-import com.commerce.payment.service.PayService;
+import com.commerce.payment.service.PaymentFacade;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,7 +26,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequestMapping("/api/payments")
 public class PaymentApiController {
 
-	private final PayService payService;
+	private final PaymentFacade paymentFacade;
 	private final SecurityUtil securityUtil;
 
 	// 토스 결제창에서 돌아온 뒤 결제 승인
@@ -36,10 +36,10 @@ public class PaymentApiController {
 		log.info("confirm req: orderId={}, paymentKey={}, amount={}",
 			request.getOrderId(), request.getPaymentKey(), request.getAmount());
 		Long userId = securityUtil.getCurrentUser().getId();
-		OrderStatus status = payService.confirm(request, userId);
+		OrderStatus status = paymentFacade.confirm(request, userId);
 
 		ApiResponseCode code = PayConfirmResponseCode.from(status);
-		PaySuccessDTO result = payService.getPaymentResult(request.getOrderId(), userId);
+		PaySuccessDTO result = paymentFacade.getPaymentResult(request.getOrderId(), userId);
 		if (code.getStatus().isError()) {
 			return PayConfirmResponseCode.failed(code, result);
 		}
@@ -51,6 +51,6 @@ public class PaymentApiController {
 	@GetMapping("/{orderNumber}")
 	public ResponseEntity<GeneralResponse<PaySuccessDTO>> getPayment(@PathVariable String orderNumber) {
 		Long userId = securityUtil.getCurrentUser().getId();
-		return GeneralResponse.toResponseEntity(GeneralResponseCode.OK, payService.getPaymentResult(orderNumber, userId));
+		return GeneralResponse.toResponseEntity(GeneralResponseCode.OK, paymentFacade.getPaymentResult(orderNumber, userId));
 	}
 }

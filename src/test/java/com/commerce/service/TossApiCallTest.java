@@ -43,7 +43,7 @@ class TossApiCallTest extends PaymentIntegrationTestSupport {
 		PayConfirmDTO req = new PayConfirmDTO("pk-" + UUID.randomUUID(), order.getOrderNumber(), order.getFinalPrice());
 
 		// when
-		payService.confirm(req, userId);
+		paymentFacade.confirm(req, userId);
 
 		// then
 		verify(1, postRequestedFor(urlEqualTo("/v1/payments/confirm"))
@@ -69,7 +69,7 @@ class TossApiCallTest extends PaymentIntegrationTestSupport {
 				.withBody(tossPayment("DONE", "카드", 0))));
 
 		// when
-		OrderStatus result = payService.confirm(req, userId);
+		OrderStatus result = paymentFacade.confirm(req, userId);
 
 		// then
 		assertThat(result).isEqualTo(OrderStatus.PAID);
@@ -90,7 +90,7 @@ class TossApiCallTest extends PaymentIntegrationTestSupport {
 				.withBody(tossPayment("CANCELED", "간편결제", 3500))));
 
 		// when
-		CancelResponseDTO response = payService.cancel(order.getOrderNumber(), userId);
+		CancelResponseDTO response = paymentFacade.cancel(order.getOrderNumber(), userId);
 
 		// then
 		assertThat(response.isSuccess()).isTrue();
@@ -119,7 +119,7 @@ class TossApiCallTest extends PaymentIntegrationTestSupport {
 			""");
 
 		// when
-		CancelResponseDTO response = payService.cancel(order.getOrderNumber(), userId);
+		CancelResponseDTO response = paymentFacade.cancel(order.getOrderNumber(), userId);
 
 		// then - 응답에 결제 객체가 없으므로 금액·수단은 승인 때 저장한 값이다(전액 취소)
 		assertThat(response.isSuccess()).isTrue();
@@ -139,7 +139,7 @@ class TossApiCallTest extends PaymentIntegrationTestSupport {
 			""");
 
 		// when & then
-		assertThatThrownBy(() -> payService.cancel(order.getOrderNumber(), userId))
+		assertThatThrownBy(() -> paymentFacade.cancel(order.getOrderNumber(), userId))
 			.isInstanceOfSatisfying(ApiException.class, e ->
 				assertThat(e.getResponseCode()).isEqualTo(ExternalResponseCode.PG_CANCEL_ERROR));
 		assertThat(statusOf(order)).isEqualTo(OrderStatus.PAID);
