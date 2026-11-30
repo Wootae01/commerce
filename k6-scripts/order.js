@@ -1,10 +1,9 @@
 import http from "k6/http";
 import { check, sleep } from "k6";
 import { Trend, Rate } from "k6/metrics";
-import { CSRF_HEADER, fetchCsrfToken } from "./lib/csrf.js";
-
-const loginDuration = new Trend("login_duration", true);
-const loginFail = new Rate("login_fail");
+import { ensureLoggedIn } from "./lib/auth.js";
+import { BASE_URL } from "./lib/config.js";
+import { csrfHeaders } from "./lib/csrf.js";
 
 const prepareDuration = new Trend("prepare_duration", true);
 const payPrepareFail = new Rate("pay_prepare_fail");
@@ -17,110 +16,66 @@ export const options = {
     scenarios: {
         order_1k: {
             executor: "constant-vus",
-            vus: 400,          // 항상 100 VU
-            duration: "5m",    // 5분 동안 유지
+            vus: Number(__ENV.VUS || 400),
+            duration: __ENV.DURATION || "5m",
             gracefulStop: "10s",
         },
     },
 };
 
-const BASE_URL = (__ENV.BASE_URL || "http://localhost:8080").replace(/\/+$/, "");
-const USER_COUNT = Number(__ENV.USER_COUNT || 400);
+const state = { loggedIn: false };
 
-let loggedIn = false;
-let csrfToken = null; // 로그인 후 받은 토큰. 세션이 유지되는 동안 그대로 쓴다
-
-function ensureLoggedIn() {
-    if (loggedIn) return;
-
-    const idx = (__VU - 1) % USER_COUNT;
-    const username = `user${idx}`;
-
-    // cookieJar는 VU별로 자동 유지됨 (여기서 Set-Cookie 받은 JSESSIONID를 k6가 저장)
-    const res = http.post(
-        `${BASE_URL}/login`,
-        { username, password: "password!", _csrf: fetchCsrfToken("/login", BASE_URL) },
-        {
-            redirects: 0,
-            tags: { name: "login" },
-        }
-    );
-
-    const loc = res.headers["Location"] || "";
-    const ok = (res.status === 302 && !loc.includes("error")) || res.status === 200;
-
-    check(res, { "login ok (200/302)": () => ok });
-    loginDuration.add(res.timings.duration);
-    loginFail.add(!ok);
-
-    if (!ok) {
-        throw new Error(`login failed: ${username}, status=${res.status}, location=${loc}`);
-    }
-
-    // 디버깅: 현재 VU jar에 저장된 쿠키 확인
-    const jar = http.cookieJar();
-    console.log(`VU=${__VU} logged in. jar cookies=`, JSON.stringify(jar.cookiesForURL(BASE_URL)));
-
-    // 로그인하면 토큰이 바뀐다. 이후 POST에 쓸 토큰을 다시 받아 둔다
-    csrfToken = fetchCsrfToken("/pay/loading", BASE_URL);
-    loggedIn = true;
-}
+// 바로구매할 상품과 옵션. 옵션은 반드시 골라야 한다
+const PRODUCT_ID = Number(__ENV.PRODUCT_ID || 1);
+const OPTION_ID = Number(__ENV.OPTION_ID || 1);
 
 export default function () {
     // 0) 로그인 최초 1회만
-    ensureLoggedIn();
+    ensureLoggedIn(state);
 
-    // 1) 결제 준비
+    // 1) 주문 준비(바로구매)
     const prepareRes = http.post(
-        `${BASE_URL}/pay/prepare`,
-        {
+        `${BASE_URL}/api/orders`,
+        JSON.stringify({
             name: "kim",
             phone: "01012345678",
             address: "충북대학교",
             addressDetail: "전자정보대학",
             requestNote: "fdsaf",
             orderType: "BUY_NOW",
-            productId: "1",
-            quantity: "1",
-        },
+            productId: PRODUCT_ID,
+            optionId: OPTION_ID,
+            quantity: 1,
+        }),
         {
-            redirects: 0,
             tags: { name: "pay_prepare" },
-            headers: { [CSRF_HEADER]: csrfToken },
+            headers: { ...csrfHeaders(), "Content-Type": "application/json" },
         }
     );
 
     prepareDuration.add(prepareRes.timings.duration);
 
-    check(prepareRes, { "prepare 200": (r) => r.status === 200 });
-    if (prepareRes.status !== 200) {
-        payPrepareFail.add(true);
-
-        // 디버깅: 이 시점 jar 쿠키 확인
-        const jar = http.cookieJar();
-        console.log(`VU=${__VU} prepare failed status=${prepareRes.status} cookies=`, JSON.stringify(jar.cookiesForURL(BASE_URL)));
+    const prepared = prepareRes.status === 201;
+    check(prepareRes, { "prepare 201": () => prepared });
+    payPrepareFail.add(!prepared);
+    if (!prepared) {
+        console.log(`VU=${__VU} prepare failed status=${prepareRes.status} body=${prepareRes.body}`);
         return;
     }
 
-    const body = prepareRes.json();
-    if (!body || !body.orderId) {
-        payPrepareFail.add(true);
-        console.log(`VU=${__VU} prepare json invalid:`, prepareRes.body);
-        return;
-    }
+    const order = prepareRes.json("data");
 
-    // 2) 결제 confirm
+    // 2) 결제 확정
     const confirmRes = http.post(
-        `${BASE_URL}/pay/confirm`,
+        `${BASE_URL}/api/payments/confirm`,
         JSON.stringify({
-            orderId: body.orderId,
+            orderId: order.orderId,
             paymentKey: `test-payment-key-${__VU}-${Date.now()}`,
-            amount: body.amount,
+            amount: order.amount,
         }),
         {
-            redirects: 0,
             tags: { name: "pay_confirm" },
-            headers: { [CSRF_HEADER]: csrfToken, "Content-Type": "application/json" },
+            headers: { ...csrfHeaders(), "Content-Type": "application/json" },
         }
     );
 

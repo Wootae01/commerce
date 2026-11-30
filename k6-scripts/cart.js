@@ -1,8 +1,8 @@
 import http from "k6/http";
 import { check, sleep } from "k6";
 import { Trend, Rate } from "k6/metrics";
-import {ensureLoggedIn} from "./lib/auth.js";
-import {BASE_URL} from "./lib/config.js";
+import { ensureLoggedIn } from "./lib/auth.js";
+import { BASE_URL } from "./lib/config.js";
 
 export const options = {
     noCookiesReset: true,
@@ -13,18 +13,18 @@ export const options = {
     ],
 }
 const state = { loggedIn: false };
-const orderListDuration = new Trend('cart_duration');
-const orderListFail = new Rate('cart_fail');
+const cartDuration = new Trend('cart_duration');
+const cartFail = new Rate('cart_fail');
 
 export default function () {
     // 1. 로그인
     ensureLoggedIn(state)
 
-    // 2. orders/list 요청
-    const res = http.get(`${BASE_URL}/cart`, { tags: { name: "cart" } });
+    // 2. 장바구니 조회
+    const res = http.get(`${BASE_URL}/api/cart`, { tags: { name: "cart" } });
     const ok = check(res, { "cart 200": (r) => r.status === 200 });
-    orderListDuration.add(res.timings.duration)
-    orderListFail.add(!ok);
+    cartDuration.add(res.timings.duration)
+    cartFail.add(!ok);
 
     sleep(1);
 }
