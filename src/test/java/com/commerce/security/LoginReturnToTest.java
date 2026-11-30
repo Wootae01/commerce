@@ -101,7 +101,7 @@ class LoginReturnToTest {
 		MockHttpServletRequest request = new MockHttpServletRequest();
 		MockHttpServletResponse response = new MockHttpServletResponse();
 
-		LoginSuccessHandler.forFormLogin().onAuthenticationSuccess(request, response, authentication());
+		LoginSuccessHandler.forOAuth().onAuthenticationSuccess(request, response, authentication());
 
 		assertThat(response.getRedirectedUrl()).isEqualTo("/");
 	}

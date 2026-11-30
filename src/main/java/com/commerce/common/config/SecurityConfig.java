@@ -16,6 +16,7 @@ import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequest
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfException;
@@ -81,9 +82,9 @@ public class SecurityConfig {
 
 	// (2) REST API용 보안 설정
 	// 로그인은 네이버 로그인(사용자 체인)으로 하고, 세션으로 인증한다. local에서는 /api/login도 열린다.
-	// 사용자용 체인과 분리해서, 인증 실패 시 로그인 페이지 리다이렉트 대신 401 JSON으로 응답한다.
+	// 인증 실패 시 로그인 페이지 리다이렉트 대신 401 JSON으로 응답한다.
 	// CSRF 토큰은 React가 읽을 수 있게 XSRF-TOKEN 쿠키로 내려주고 X-XSRF-TOKEN 헤더로 받는다.
-	// 화면(Thymeleaf) 체인은 지금처럼 세션에 저장한다. 화면의 POST는 /api로 보내지 않는다
+	// 관리자 화면(Thymeleaf) 체인은 세션에 저장한다. 관리자 화면의 POST는 /api로 보내지 않는다
 	@Bean
 	@Order(1)
 	@Profile("!local")
@@ -139,38 +140,19 @@ public class SecurityConfig {
 		return CookieCsrfTokenRepository.withHttpOnlyFalse();
 	}
 
-	// (3) 일반 사용자용 보안 설정
+	// (3) 나머지 경로: 네이버 로그인과 공개 경로(업로드 이미지, 헬스 체크 등)만 남는다.
+	// 사용자 화면은 React가 맡으므로(ADR 0002) 서버에는 사용자 화면이 없다.
+	// - 로그인 화면은 React의 /signin이다. 네이버 로그인이 실패하면 /signin?error로 보낸다.
+	//   로그인 화면을 지정해 두어야 Spring이 기본 로그인 화면을 만들지 않는다.
+	// - 화면이 없어 로그인 화면으로 보낼 곳이 없으므로, 비로그인 요청은 401로 답한다.
+	// - 로그아웃은 React가 /api/logout을 쓴다.
 	@Bean
-	@Profile({"prod", "dev", "test"})
 	public SecurityFilterChain userSecurity(HttpSecurity http) throws Exception {
-		configureUserScreen(http);
-		return http.build();
-	}
-
-	// local에서는 네이버 로그인에 더해 로컬 폼 로그인을 쓴다
-	@Bean
-	@Profile("local")
-	public SecurityFilterChain userSecurityDev(HttpSecurity http, @Qualifier("devUserDetailService")
-		UserDetailsService devUserDetailService) throws Exception {
-		configureUserScreen(http);
-		http
-			.formLogin(form -> form
-				.loginPage("/login")
-				.loginProcessingUrl("/login")   // POST /login 처리
-				.successHandler(LoginSuccessHandler.forFormLogin())
-				.permitAll())
-			.userDetailsService(devUserDetailService);
-
-		return http.build();
-	}
-
-	// 일반 사용자 체인 공통: 네이버 로그인, 로그인 뒤 돌아갈 경로, 허용 경로, 로그아웃
-	private void configureUserScreen(HttpSecurity http) throws Exception {
 		http
 			.httpBasic(basic -> basic.disable())
 
 			.oauth2Login(oauth2 -> oauth2
-				.loginPage("/login")
+				.loginPage("/signin")
 				.clientRegistrationRepository(clientRegistrationRepo.clientRegistrationRepository())
 				.userInfoEndpoint(userInfo -> userInfo.userService(customOauth2UserService))
 				.successHandler(LoginSuccessHandler.forOAuth()))
@@ -178,15 +160,14 @@ public class SecurityConfig {
 			.addFilterBefore(new LoginReturnToFilter(), OAuth2AuthorizationRequestRedirectFilter.class)
 
 			.authorizeHttpRequests(auth -> auth
-				.requestMatchers("/", "/home", "/login/**", "/oauth2/**", "/uploads/**",
-					"/products/*", "/error/**", "/actuator/health", "/actuator/prometheus", "/images/**",
-						"/favicon.ico"
+				.requestMatchers("/oauth2/**", "/login/oauth2/**", "/uploads/**", "/images/**", "/favicon.ico",
+					"/error/**", "/actuator/health", "/actuator/prometheus"
 				).permitAll()
 				.anyRequest().authenticated())
-			.logout(logout -> logout
-				.logoutUrl("/logout")
-				.logoutSuccessUrl("/")
-				.invalidateHttpSession(true)
-				.deleteCookies("JSESSIONID"));
+			.exceptionHandling(exception -> exception
+				.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+			.logout(logout -> logout.disable());
+
+		return http.build();
 	}
 }

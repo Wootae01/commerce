@@ -21,7 +21,7 @@ import jakarta.servlet.http.Cookie;
 
 /**
  * /api/** 체인은 CSRF 토큰을 React가 읽을 수 있는 XSRF-TOKEN 쿠키로 내려주고 X-XSRF-TOKEN 헤더로 받는다.
- * 화면(Thymeleaf) 체인은 지금처럼 세션에 저장하므로 이 쿠키를 내려주지 않는다.
+ * 관리자 화면(Thymeleaf) 체인은 세션에 저장하므로 이 쿠키를 내려주지 않는다.
  * 저장소를 테스트에서 넣지 않고 SecurityConfig 설정 그대로 확인한다. 컨트롤러가 없어 필터를 통과하면 404다.
  */
 @SecurityOnlyTest
@@ -84,9 +84,9 @@ class ApiCsrfCookieTest {
 	}
 
 	@Test
-	@DisplayName("화면: Thymeleaf 체인은 세션에 저장하므로 XSRF-TOKEN 쿠키를 내려주지 않는다")
+	@DisplayName("관리자 화면: Thymeleaf 체인은 세션에 저장하므로 XSRF-TOKEN 쿠키를 내려주지 않는다")
 	void screen_doesNotIssueCsrfCookie() throws Exception {
-		mockMvc.perform(get("/pay/loading").with(user("user")))
+		mockMvc.perform(get("/admin/login"))
 			.andExpect(cookie().doesNotExist(API_CSRF_COOKIE));
 	}
 

@@ -17,7 +17,7 @@ import org.springframework.web.context.WebApplicationContext;
 import com.commerce.config.IntegrationTest;
 
 /**
- * 세션 쿠키로 로그인한 사용자·관리자의 상태 변경 요청은 CSRF 토큰이 없으면 거절된다.
+ * 세션 쿠키로 로그인한 관리자(화면)·사용자(API)의 상태 변경 요청은 CSRF 토큰이 없으면 거절된다.
  * 다른 사이트가 로그인한 브라우저를 이용해 몰래 보낸 요청에는 토큰이 없다.
  */
 @IntegrationTest
@@ -54,24 +54,6 @@ class CsrfProtectionTest {
 	}
 
 	@Test
-	@DisplayName("사용자: 토큰 없이 주문 취소를 보내면 403")
-	void user_withoutToken_forbidden() throws Exception {
-		mockMvc.perform(post("/pay/{orderNumber}/cancel", ORDER_NUMBER)
-				.with(user("user")))
-			.andExpect(status().isForbidden());
-	}
-
-	@Test
-	@DisplayName("사용자: 토큰을 붙이면 주문 취소가 처리된다")
-	void user_withToken_passes() throws Exception {
-		mockMvc.perform(post("/pay/{orderNumber}/cancel", ORDER_NUMBER)
-				.with(user("user"))
-				.with(csrf()))
-			.andExpect(status().isOk())
-			.andExpect(view().name("order-cancel"));
-	}
-
-	@Test
 	@DisplayName("API: 토큰 없이 주문 취소를 보내면 403")
 	void api_withoutToken_forbidden() throws Exception {
 		mockMvc.perform(post("/api/orders/{orderNumber}/cancel", ORDER_NUMBER)
@@ -103,28 +85,5 @@ class CsrfProtectionTest {
 		String featureForm = html.substring(html.indexOf("id=\"featureForm\""));
 		featureForm = featureForm.substring(0, featureForm.indexOf("</form>"));
 		assertThat(featureForm).contains("name=\"_csrf\"");
-	}
-
-	@Test
-	@DisplayName("화면: 결제 대기 화면에 fetch용 토큰 meta가 있다")
-	void payLoading_hasTokenMeta() throws Exception {
-		String html = mockMvc.perform(get("/pay/loading")
-				.with(user("user")))
-			.andExpect(status().isOk())
-			.andReturn().getResponse().getContentAsString();
-
-		assertThat(html)
-			.containsPattern("<meta name=\"_csrf\" content=\"[^\"]+\"")
-			.contains("<meta name=\"_csrf_header\" content=\"X-CSRF-TOKEN\"");
-	}
-
-	@Test
-	@DisplayName("화면: 로그인 화면에 토큰 meta가 있다 (local 폼 로그인·k6가 쓴다)")
-	void login_hasTokenMeta() throws Exception {
-		String html = mockMvc.perform(get("/login"))
-			.andExpect(status().isOk())
-			.andReturn().getResponse().getContentAsString();
-
-		assertThat(html).containsPattern("<meta name=\"_csrf\" content=\"[^\"]+\"");
 	}
 }

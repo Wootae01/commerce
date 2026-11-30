@@ -19,7 +19,7 @@ import com.commerce.order.domain.Orders;
 import com.github.tomakehurst.wiremock.http.Fault;
 
 /**
- * 주문 취소 결과 화면(/pay/{orderNumber}/cancel)과 API(/api/orders/{orderNumber}/cancel)의 응답.
+ * 주문 취소 API(/api/orders/{orderNumber}/cancel)의 응답.
  * 결과를 모르면(취소 처리 중) 실패가 아니라 처리 중으로 알린다.
  */
 class CancelResponseTest extends PaymentIntegrationTestSupport {
@@ -31,39 +31,6 @@ class CancelResponseTest extends PaymentIntegrationTestSupport {
 	@BeforeEach
 	void setUpMockMvc() {
 		mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-	}
-
-	@Test
-	@DisplayName("화면: 취소 결과를 모르면 실패가 아니라 취소 요청을 접수했다고 보여준다")
-	void page_unknown_processing() throws Exception {
-		// given
-		Orders order = paidOrder();
-		stubConnectionLost(order);
-
-		// when then
-		mockMvc.perform(post("/pay/{orderNumber}/cancel", order.getOrderNumber())
-				.with(user("username"))
-				.with(csrf()))
-			.andExpect(status().isOk())
-			.andExpect(view().name("order-cancel"))
-			.andExpect(content().string(containsString("취소 요청을 접수했어요")))
-			.andExpect(content().string(not(containsString("주문 취소에 실패했습니다"))));
-	}
-
-	@Test
-	@DisplayName("화면: 토스가 취소를 거절하면 실패 화면에 토스가 준 문장을 보여준다")
-	void page_rejected_tossMessage() throws Exception {
-		// given
-		Orders order = paidOrder();
-		stubCancel(order, 403, "{ \"code\": \"NOT_CANCELABLE_PAYMENT\", \"message\": \"취소 할 수 없는 결제 입니다.\" }");
-
-		// when then
-		mockMvc.perform(post("/pay/{orderNumber}/cancel", order.getOrderNumber())
-				.with(user("username"))
-				.with(csrf()))
-			.andExpect(status().isOk())
-			.andExpect(content().string(containsString("주문 취소에 실패했습니다")))
-			.andExpect(content().string(containsString("취소 할 수 없는 결제 입니다.")));
 	}
 
 	@Test

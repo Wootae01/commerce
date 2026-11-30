@@ -13,7 +13,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -180,10 +179,9 @@ class PaymentFailureReasonTest extends PaymentIntegrationTestSupport {
 		assertThat(paymentOf(order).getFailureCode()).isEqualTo("REJECT_CARD_COMPANY");
 	}
 
-	@ParameterizedTest
-	@ValueSource(strings = {"/pay/confirm", "/api/payments/confirm"})
-	@DisplayName("확정 요청이 거절되면 400과 실패 이유 문장으로 응답하고, 코드는 응답에 넣지 않는다")
-	void confirmEndpoint_rejected_400WithMessage(String endpoint) throws Exception {
+	@Test
+	@DisplayName("확정 API가 거절되면 400과 실패 이유 문장으로 응답하고, 코드는 응답에 넣지 않는다")
+	void confirmEndpoint_rejected_400WithMessage() throws Exception {
 		// given
 		Orders order = prepareOrder();
 		stubConfirm(403, """
@@ -192,7 +190,7 @@ class PaymentFailureReasonTest extends PaymentIntegrationTestSupport {
 		MockMvc mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
 
 		// when & then
-		mockMvc.perform(MockMvcRequestBuilders.post(endpoint)
+		mockMvc.perform(MockMvcRequestBuilders.post("/api/payments/confirm")
 				.with(user("username").roles("USER"))
 				.with(csrf())
 				.contentType(MediaType.APPLICATION_JSON)

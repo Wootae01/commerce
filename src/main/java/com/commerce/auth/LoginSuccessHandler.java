@@ -16,19 +16,13 @@ import jakarta.servlet.http.HttpServletResponse;
  */
 public class LoginSuccessHandler extends SavedRequestAwareAuthenticationSuccessHandler {
 
-	private LoginSuccessHandler(boolean alwaysUseDefaultTargetUrl) {
+	private LoginSuccessHandler() {
 		setDefaultTargetUrl("/");
-		setAlwaysUseDefaultTargetUrl(alwaysUseDefaultTargetUrl);
 	}
 
 	// 네이버 로그인: 로그인 전에 막힌 화면(저장된 요청)이 있으면 그리로, 없으면 홈
 	public static LoginSuccessHandler forOAuth() {
-		return new LoginSuccessHandler(false);
-	}
-
-	// local 폼 로그인: 항상 홈
-	public static LoginSuccessHandler forFormLogin() {
-		return new LoginSuccessHandler(true);
+		return new LoginSuccessHandler();
 	}
 
 	@Override

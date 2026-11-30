@@ -9,7 +9,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 
 import org.assertj.core.groups.Tuple;
 
@@ -19,7 +18,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -29,7 +27,6 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.context.WebApplicationContext;
-import org.springframework.web.servlet.ModelAndView;
 
 import com.commerce.cart.domain.CartProduct;
 import com.commerce.cart.dto.CartProductDTO;
@@ -186,40 +183,6 @@ class OrderPrepareTest extends PaymentIntegrationTestSupport {
 		"CART, 36000, 반팔 티셔츠 외 1건",
 		"BUY_NOW, 27000, 반팔 티셔츠"
 	})
-	@DisplayName("주문서 화면의 결제하기(/pay/prepare, 폼)는 주문 방식대로 주문을 만들고 결제창에 쓸 금액·주문 이름을 준다")
-	void payPrepareForm_createsOrderByOrderType(OrderType orderType, int amount, String orderName) throws Exception {
-		// given
-		MockHttpServletRequestBuilder request = MockMvcRequestBuilders.post("/pay/prepare")
-			.with(user("username").roles("USER"))
-			.with(csrf())
-			.param("name", "홍길동")
-			.param("phone", "01012345678")
-			.param("address", "서울")
-			.param("addressDetail", "어딘가")
-			.param("orderType", orderType.name());
-		if (orderType == OrderType.CART) {
-			addToCart(shirtId, largeOptionId, 2);
-			addToCart(socksId, socksOptionId, 3);
-			request.param("cartProductIds", allCartProductIds().stream().map(String::valueOf).toArray(String[]::new));
-		} else {
-			request.param("productId", shirtId.toString())
-				.param("optionId", largeOptionId.toString())
-				.param("quantity", "2");
-		}
-
-		// when & then
-		mockMvc().perform(request)
-			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.amount").value(amount))
-			.andExpect(jsonPath("$.orderName").value(orderName));
-		assertThat(orderRepository.count()).as("주문").isEqualTo(1);
-	}
-
-	@ParameterizedTest
-	@CsvSource({
-		"CART, 36000, 반팔 티셔츠 외 1건",
-		"BUY_NOW, 27000, 반팔 티셔츠"
-	})
 	@DisplayName("주문 생성 API(POST /api/orders, JSON)는 주문 방식대로 주문을 만들고 결제창에 쓸 금액·주문 이름을 준다")
 	void createOrderApi_createsOrderByOrderType(OrderType orderType, int amount, String orderName) throws Exception {
 		// given
@@ -290,17 +253,16 @@ class OrderPrepareTest extends PaymentIntegrationTestSupport {
 		assertThat(orderRepository.count()).as("주문").isZero();
 	}
 
-	@ParameterizedTest
-	@ValueSource(strings = {"/api/orders/checkout/cart", "/orders/cart"})
-	@DisplayName("장바구니 주문서(API·화면)는 선택한 상품의 단가·상품별 합계와 상품 합계·배송비·결제 금액을 보여준다")
-	void cartCheckout_showsItemsAndAmounts(String url) throws Exception {
+	@Test
+	@DisplayName("장바구니 주문서 API는 선택한 상품의 단가·상품별 합계와 상품 합계·배송비·결제 금액을 보여준다")
+	void cartCheckout_showsItemsAndAmounts() throws Exception {
 		// given - 티셔츠 L 2개, 양말 3개를 담고 선택
 		addToCart(shirtId, largeOptionId, 2);
 		addToCart(socksId, socksOptionId, 3);
 		selectAllCartProducts();
 
 		// when
-		JsonNode checkout = checkout(MockMvcRequestBuilders.get(url));
+		JsonNode checkout = checkout(MockMvcRequestBuilders.get("/api/orders/checkout/cart"));
 
 		// then
 		assertThat(items(checkout)).containsExactlyInAnyOrder(
@@ -311,12 +273,11 @@ class OrderPrepareTest extends PaymentIntegrationTestSupport {
 		assertThat(checkout.at("/orderPrice/finalPrice").asInt()).as("결제 금액").isEqualTo(36_000);
 	}
 
-	@ParameterizedTest
-	@ValueSource(strings = {"/api/orders/checkout/buy-now", "/orders/buy-now"})
-	@DisplayName("바로구매 주문서(API·화면)는 옵션 추가금을 더한 단가로 상품별 합계와 상품 합계·배송비·결제 금액을 보여준다")
-	void buyNowCheckout_showsItemAndAmounts(String url) throws Exception {
+	@Test
+	@DisplayName("바로구매 주문서 API는 옵션 추가금을 더한 단가로 상품별 합계와 상품 합계·배송비·결제 금액을 보여준다")
+	void buyNowCheckout_showsItemAndAmounts() throws Exception {
 		// when - 티셔츠 L 2개
-		JsonNode checkout = checkout(MockMvcRequestBuilders.get(url)
+		JsonNode checkout = checkout(MockMvcRequestBuilders.get("/api/orders/checkout/buy-now")
 			.param("productId", shirtId.toString())
 			.param("optionId", largeOptionId.toString())
 			.param("quantity", "2"));
@@ -369,13 +330,7 @@ class OrderPrepareTest extends PaymentIntegrationTestSupport {
 			.andExpect(status().isOk())
 			.andReturn();
 
-		ModelAndView page = result.getModelAndView();
-		if (page == null) {
-			return objectMapper.readTree(result.getResponse().getContentAsString(StandardCharsets.UTF_8)).get("data");
-		}
-		return objectMapper.valueToTree(Map.of(
-			"items", page.getModel().get("orderItems"),
-			"orderPrice", page.getModel().get("orderPrice")));
+		return objectMapper.readTree(result.getResponse().getContentAsString(StandardCharsets.UTF_8)).get("data");
 	}
 
 	// 주문서의 주문 상품: (상품명, 수량, 단가, 상품별 합계)
