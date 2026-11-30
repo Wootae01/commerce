@@ -17,6 +17,8 @@ import com.commerce.cart.dto.CartUpdateRequest;
 import com.commerce.cart.service.CartService;
 import com.commerce.common.code.GeneralResponseCode;
 import com.commerce.common.dto.GeneralResponse;
+import com.commerce.common.util.SecurityUtil;
+import com.commerce.user.domain.User;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -27,41 +29,46 @@ import lombok.RequiredArgsConstructor;
 public class CartApiController {
 
 	private final CartService cartService;
+	private final SecurityUtil securityUtil;
 
 	@GetMapping
 	public ResponseEntity<GeneralResponse<CartResponse>> getCart() {
-		return GeneralResponse.toResponseEntity(GeneralResponseCode.OK, buildCartResponse());
+		User user = securityUtil.getCurrentUser();
+		return GeneralResponse.toResponseEntity(GeneralResponseCode.OK, buildCartResponse(user));
 	}
 
 	// 같은 상품 + 같은 옵션이 이미 있으면 수량이 1 증가한다.
 	@PostMapping("/items")
 	public ResponseEntity<GeneralResponse<CartResponse>> addItem(@Valid @RequestBody CartAddRequest request) {
-		cartService.addCart(request.productId(), request.optionId(), request.quantity());
-		return GeneralResponse.toResponseEntity(GeneralResponseCode.CREATED, buildCartResponse());
+		User user = securityUtil.getCurrentUser();
+		cartService.addCart(user, request.productId(), request.optionId(), request.quantity());
+		return GeneralResponse.toResponseEntity(GeneralResponseCode.CREATED, buildCartResponse(user));
 	}
 
 	@PatchMapping("/items/{cartProductId}")
 	public ResponseEntity<GeneralResponse<CartResponse>> updateItem(@PathVariable Long cartProductId,
 		@Valid @RequestBody CartUpdateRequest request) {
 
+		User user = securityUtil.getCurrentUser();
 		if (request.quantity() != null) {
-			cartService.addProductQuantity(cartProductId, request.quantity());
+			cartService.addProductQuantity(user, cartProductId, request.quantity());
 		}
 		if (request.checked() != null) {
-			cartService.updateSelection(cartProductId, request.checked());
+			cartService.updateSelection(user, cartProductId, request.checked());
 		}
-		return GeneralResponse.toResponseEntity(GeneralResponseCode.OK, buildCartResponse());
+		return GeneralResponse.toResponseEntity(GeneralResponseCode.OK, buildCartResponse(user));
 	}
 
 	@DeleteMapping("/items/{cartProductId}")
 	public ResponseEntity<GeneralResponse<CartResponse>> deleteItem(@PathVariable Long cartProductId) {
-		cartService.deleteProduct(cartProductId);
-		return GeneralResponse.toResponseEntity(GeneralResponseCode.OK, buildCartResponse());
+		User user = securityUtil.getCurrentUser();
+		cartService.deleteProduct(user, cartProductId);
+		return GeneralResponse.toResponseEntity(GeneralResponseCode.OK, buildCartResponse(user));
 	}
 
 	// 변경 후 화면을 다시 그릴 수 있도록 장바구니 전체를 돌려준다.
-	private CartResponse buildCartResponse() {
-		Cart cart = cartService.getCart();
+	private CartResponse buildCartResponse(User user) {
+		Cart cart = cartService.getCart(user);
 		return new CartResponse(cartService.getCartProductDTOS(cart.getId()), cartService.getProductsTotal(cart.getId()));
 	}
 }

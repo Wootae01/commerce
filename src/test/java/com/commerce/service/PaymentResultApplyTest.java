@@ -198,7 +198,7 @@ class PaymentResultApplyTest {
 	@DisplayName("로그인 정보가 없어도(보정 스케줄러) 장바구니 주문의 결제 성공을 반영하면, 주문자의 장바구니 상품을 삭제한다")
 	void applySuccess_withoutLogin_deletesOrdererCart() throws Exception {
 		// given - 장바구니에 담고 장바구니 주문 → 결제 진행 중
-		cartService.addCart(productId, optionId, 1);
+		cartService.addCart(user, productId, optionId, 1);
 		Long cartProductId = cartProductRepository.findAll().get(0).getId();
 
 		OrderCreateRequestDTO dto = orderForm(OrderType.CART);

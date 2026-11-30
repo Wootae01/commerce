@@ -141,7 +141,7 @@ class PaymentFacadeTest {
 		product = productRepository.save(product);
 
 		// 카트 담기
-		cartService.addCart(product.getId(), option.getId(), quantity);
+		cartService.addCart(user, product.getId(), option.getId(), quantity);
 
 		// 주문 준비
 		OrderCreateRequestDTO dto = new OrderCreateRequestDTO();
