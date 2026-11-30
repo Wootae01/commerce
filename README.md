@@ -17,7 +17,7 @@ Spring Boot 기반 이커머스 플랫폼을 직접 구현하며 주문, 결제,
 - **Spring Data JPA** + **MySQL 8.0**
 - **Spring Security** + **OAuth2**
 - **Redis 7.0**
-- **Thymeleaf**
+- **Thymeleaf** (관리자 화면. 사용자 화면은 React `commerce-front`)
 - **Prometheus / Grafana**
 - **Terraform**
 - **AWS S3**
@@ -122,13 +122,13 @@ Spring Boot 기반 이커머스 플랫폼을 직접 구현하며 주문, 결제,
 
 ### 4. 그 밖의 개선
 
-#### 장바구니 조회 N+1 (`GET /cart`)
+#### 장바구니 조회 N+1 (`GET /cart`, 지금은 `GET /api/cart`)
 - **문제**: CartProduct마다 Product, Image 추가 쿼리 발생
   - 300 VU 기준 cart_duration p95=1,191ms
 - **해결**: JPQL DTO 프로젝션으로 Product, mainImage 필요한 부분만 한 번에 조회해 N+1 제거
 - **결과**: p95 1,191ms → 19.9ms (약 98% 개선, 300 VU)
 
-#### 장바구니 주문 준비 쿼리 (`POST /pay/prepare`)
+#### 장바구니 주문 준비 쿼리 (`POST /pay/prepare`, 지금은 `POST /api/orders`)
 - **문제**: 장바구니 상품 N개를 주문하면 주문상품 INSERT와 SELECT가 상품 수만큼 발생
 - **해결**: 장바구니 상품을 `IN` 절로 한 번에 조회하고, 주문상품·주문-장바구니 연결 행은 JDBC Batch INSERT(`rewriteBatchedStatements`)로 저장
 - **결과**: 상품 수와 관계없이 요청당 INSERT 3회(주문 1 + 주문상품 1 + 연결 1), SELECT 2회로 일정

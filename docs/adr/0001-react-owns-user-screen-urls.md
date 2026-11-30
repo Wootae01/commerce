@@ -1,5 +1,7 @@
 # 배포 사이트의 사용자 화면 주소는 React가 쓰고, 서버 렌더링 화면은 로컬에서만 연다
 
+> **대체됨**: [ADR 0002](0002-user-screens-react-only.md)가 이 결정을 대체한다. Thymeleaf 사용자 화면은 지웠고, 서버 렌더링 화면은 관리자 화면만 남는다.
+
 사용자 화면을 React(`commerce-front`)로 새로 만들면서 Thymeleaf 사용자 화면은 지우지 않고 남긴다. 나중에 JSP로 바꿔 보며 공부하려고 남기는 것이다. 배포 사이트에서는 nginx가 `/api`, `/oauth2`, `/login`, `/logout`, `/admin`, `/uploads`만 Spring으로 보내고, 그 밖의 화면 주소(`/`, `/cart`, `/products/{id}` 등)는 모두 React로 보낸다. 그래서 Thymeleaf(나중에 JSP) 사용자 화면은 코드와 경로가 그대로 있어도 배포 사이트에서는 열리지 않는다. 로컬에서 Spring 포트(8080, compose는 8082)로 직접 접속할 때만 열린다. React와 Spring은 같은 출처로 두어 세션 쿠키 인증과 CSRF를 그대로 쓴다.
 
 ## Considered Options
