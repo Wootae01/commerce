@@ -5,7 +5,7 @@ import com.commerce.product.dto.ProductHomeDTO;
 import com.commerce.order.repository.OrderProductRepository;
 import com.commerce.product.repository.ProductRepository;
 import com.commerce.common.support.ProductCachePolicy;
-import com.commerce.product.service.ProductService;
+import com.commerce.product.service.ProductQueryService;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -24,10 +24,10 @@ import java.util.concurrent.TimeUnit;
 
 @IntegrationTest
 @Slf4j
-public class ProductServiceTest {
+public class ProductQueryServiceTest {
 
     @Autowired
-    private ProductService productService;
+    private ProductQueryService productQueryService;
 
     @Autowired
     private RedisTemplate<String, String> redisTemplate;
@@ -55,7 +55,7 @@ public class ProductServiceTest {
                 try {
                     readyLatch.countDown();
                     fireLatch.await(); // 모든 스레드가 준비될때까지 대기
-                    List<ProductHomeDTO> featuredProducts = productService.findFeaturedProducts();
+                    List<ProductHomeDTO> featuredProducts = productQueryService.findFeaturedProducts();
                 } catch (Exception e) {
                     log.info("", e);
                     throw new RuntimeException(e);
@@ -91,7 +91,7 @@ public class ProductServiceTest {
                 try {
                     readyLatch.countDown();
                     fireLatch.await(); // 모든 스레드가 준비될때까지 대기
-                   productService.findPopularProductHome(7, 20);
+                   productQueryService.findPopularProductHome(7, 20);
                 } catch (Exception e) {
                     log.info("", e);
                     throw new RuntimeException(e);

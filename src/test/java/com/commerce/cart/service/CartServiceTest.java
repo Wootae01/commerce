@@ -31,7 +31,7 @@ import com.commerce.common.util.ProductImageUtil;
 import com.commerce.common.util.SecurityUtil;
 import com.commerce.product.domain.Product;
 import com.commerce.product.domain.ProductOption;
-import com.commerce.product.service.ProductService;
+import com.commerce.product.service.ProductQueryService;
 import com.commerce.user.domain.User;
 
 @ExtendWith(MockitoExtension.class)
@@ -45,7 +45,7 @@ class CartServiceTest {
 	@Mock
 	private CartProductRepository cartProductRepository;
 	@Mock
-	private ProductService productService;
+	private ProductQueryService productQueryService;
 	@Mock
 	private SecurityUtil securityUtil;
 	@Mock
@@ -169,7 +169,7 @@ class CartServiceTest {
 		@DisplayName("없는 상품이면 PRODUCT_NOT_FOUND 예외가 발생한다")
 		void productNotFound() {
 			// given
-			given(productService.findById(PRODUCT_ID))
+			given(productQueryService.findById(PRODUCT_ID))
 				.willThrow(new ApiException(GeneralResponseCode.PRODUCT_NOT_FOUND));
 
 			// when & then
@@ -183,8 +183,8 @@ class CartServiceTest {
 		@DisplayName("옵션을 찾지 못하면 예외가 그대로 전달되고 장바구니는 건드리지 않는다")
 		void optionResolveFails() {
 			// given
-			given(productService.findById(PRODUCT_ID)).willReturn(product);
-			given(productService.resolveOption(PRODUCT_ID, null))
+			given(productQueryService.findById(PRODUCT_ID)).willReturn(product);
+			given(productQueryService.resolveOption(PRODUCT_ID, null))
 				.willThrow(new ApiException(GeneralResponseCode.PRODUCT_OPTION_REQUIRED));
 
 			// when & then
@@ -248,8 +248,8 @@ class CartServiceTest {
 	}
 
 	private void givenProductAndOption(ProductOption resolved) {
-		given(productService.findById(PRODUCT_ID)).willReturn(product);
-		given(productService.resolveOption(PRODUCT_ID, resolved.getId())).willReturn(resolved);
+		given(productQueryService.findById(PRODUCT_ID)).willReturn(product);
+		given(productQueryService.resolveOption(PRODUCT_ID, resolved.getId())).willReturn(resolved);
 	}
 
 	private Product createProduct(Long id) {

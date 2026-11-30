@@ -8,9 +8,7 @@ import java.util.List;
 import java.util.Map;
 import com.commerce.common.code.GeneralResponseCode;
 import com.commerce.common.exception.ApiException;
-import java.util.stream.Collectors;
 
-import com.commerce.common.util.ProductImageUtil;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.Page;
@@ -38,14 +36,12 @@ import com.commerce.order.dto.OrderItemRow;
 import com.commerce.order.dto.OrderProductResponseDTO;
 import com.commerce.order.dto.OrderProductRow;
 import com.commerce.order.dto.OrderResponseDTO;
-import com.commerce.product.dto.ProductMainImageRow;
 import com.commerce.cart.repository.CartProductRepository;
 import com.commerce.order.repository.OrderCartProductJdbcRepository;
 import com.commerce.order.repository.OrderProductJdbcRepository;
 import com.commerce.order.repository.OrderProductRepository;
 import com.commerce.order.repository.OrderRepository;
-import com.commerce.product.repository.ProductRepository;
-import com.commerce.product.service.ProductService;
+import com.commerce.product.service.ProductQueryService;
 import com.commerce.common.util.SecurityUtil;
 
 import lombok.RequiredArgsConstructor;
@@ -59,13 +55,11 @@ public class OrderService {
 
 	private final OrderRepository orderRepository;
 	private final CartProductRepository cartProductRepository;
-	private final ProductService productService;
+	private final ProductQueryService productQueryService;
 	private final SecurityUtil securityUtil;
-	private final ProductRepository productRepository;
 	private final OrderProductRepository orderProductRepository;
 	private final OrderProductJdbcRepository orderProductJdbcRepository;
 	private final OrderCartProductJdbcRepository orderCartProductJdbcRepository;
-	private final ProductImageUtil productImageUtil;
 	private final OrderMapper orderMapper;
 	private final PaymentRepository paymentRepository;
 
@@ -96,15 +90,8 @@ public class OrderService {
 			.distinct()
 			.toList();
 
-		List<ProductMainImageRow> mainImages = productRepository.findMainImages(productIds);
-
 		// productId -> mainImageUrl
-		Map<Long, String> mainUrlByProductId = mainImages.stream()
-				.collect(Collectors.toMap(
-						ProductMainImageRow::productId,
-						r -> productImageUtil.getImageUrl(r.storeFileName()),
-						(a, b) -> a // 혹시 중복 키 나오면 첫 값 유지
-				));
+		Map<Long, String> mainUrlByProductId = productQueryService.findMainImageUrls(productIds);
 
 		//  orderId -> OrderResponseDTO. 헤더 기준으로 먼저 만들어 순서 보장
 		Map<Long, OrderResponseDTO> byOrderId = new LinkedHashMap<>();
@@ -232,8 +219,8 @@ public class OrderService {
 			throw new ApiException(GeneralResponseCode.INVALID_REQUEST);
 		}
 
-		Product product = productService.findById(dto.getProductId());
-		ProductOption option = productService.resolveOption(product.getId(), dto.getOptionId());
+		Product product = productQueryService.findById(dto.getProductId());
+		ProductOption option = productQueryService.resolveOption(product.getId(), dto.getOptionId());
 		return new OrderProductDraft(product, option, dto.getQuantity());
 	}
 

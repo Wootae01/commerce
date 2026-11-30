@@ -7,7 +7,7 @@ import com.commerce.common.code.GeneralResponseCode;
 import com.commerce.common.exception.ApiException;
 import com.commerce.common.util.ProductImageUtil;
 import com.commerce.product.domain.ProductOption;
-import com.commerce.product.service.ProductService;
+import com.commerce.product.service.ProductQueryService;
 import org.springframework.stereotype.Service;
 
 import com.commerce.cart.domain.Cart;
@@ -27,7 +27,7 @@ import lombok.RequiredArgsConstructor;
 public class CartService {
 	private final CartRepository cartRepository;
 	private final CartProductRepository cartProductRepository;
-	private final ProductService productService;
+	private final ProductQueryService productQueryService;
 	private final SecurityUtil securityUtil;
 	private final ProductImageUtil productImageUtil;
 
@@ -73,8 +73,8 @@ public class CartService {
 	}
 
 	public void addCart(Long productId, Long productOptionId, int quantity) {
-		Product product = productService.findById(productId);
-		ProductOption productOption = productService.resolveOption(productId, productOptionId);
+		Product product = productQueryService.findById(productId);
+		ProductOption productOption = productQueryService.resolveOption(productId, productOptionId);
 
 		User user = securityUtil.getCurrentUser();
 

@@ -26,7 +26,8 @@ import com.commerce.product.dto.FeaturedUpdateForm;
 import com.commerce.product.dto.ProductDTO;
 import com.commerce.product.dto.ProductResponseDTO;
 import com.commerce.product.dto.ProductMapper;
-import com.commerce.product.service.ProductService;
+import com.commerce.product.service.ProductCommandService;
+import com.commerce.product.service.ProductQueryService;
 import com.commerce.common.util.SecurityUtil;
 
 import jakarta.validation.Valid;
@@ -39,7 +40,8 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class AdminProductController {
 
-	private final ProductService productService;
+	private final ProductQueryService productQueryService;
+	private final ProductCommandService productCommandService;
 	private final ProductMapper productMapper;
 	private final SecurityUtil securityUtil;
 
@@ -48,7 +50,7 @@ public class AdminProductController {
 		int size = 20; // 페이지 사이즈
 		page = Math.max(0, page);
 
-		Page<AdminProductListDTO> pages = productService.findAdminProductListDTO(PageRequest.of(page, size));
+		Page<AdminProductListDTO> pages = productQueryService.findAdminProductListDTO(PageRequest.of(page, size));
 
 		model.addAttribute("page", pages);
 		return "admin/products";
@@ -91,14 +93,14 @@ public class AdminProductController {
 			return "admin/product-new";
 		}
 
-		productService.saveProduct(product, mainFile, files);
+		productCommandService.saveProduct(product, mainFile, files);
 		return "redirect:/admin/products";
 	}
 
 	// 상품 수정
 	@GetMapping("/edit/{id}")
 	public String editPage(@PathVariable Long id, Model model) {
-		Product product = productService.findByIdWithOptions(id);
+		Product product = productQueryService.findByIdWithOptions(id);
 		ProductResponseDTO dto = productMapper.toProductResponseDTO(product);
 		model.addAttribute("product", dto);
 		model.addAttribute("productId", id);
@@ -116,7 +118,7 @@ public class AdminProductController {
 
 		if (bindingResult.hasErrors()) {
 			log.info("edit product{}", bindingResult);
-			Product product = productService.findById(id);
+			Product product = productQueryService.findById(id);
 			ProductResponseDTO original = productMapper.toProductResponseDTO(product);
 
 			updatedProduct.setMainImageUrl(original.getMainImageUrl());
@@ -125,7 +127,7 @@ public class AdminProductController {
 			return  "redirect:/admin/products/edit/" + id;
 		}
 
-		productService.updateProduct(id, updatedProduct, deleteImageIds, mainFile, files);
+		productCommandService.updateProduct(id, updatedProduct, deleteImageIds, mainFile, files);
 
 		return "redirect:/admin/products";
 	}
@@ -133,7 +135,7 @@ public class AdminProductController {
 	@PostMapping("/featured")
 	public String featured(FeaturedUpdateForm form) {
 		List<FeaturedItem> items = form.getItems();
-		productService.updateFeatured(items);
+		productCommandService.updateFeatured(items);
 		return "redirect:/admin/products";
 	}
 
@@ -141,7 +143,7 @@ public class AdminProductController {
 	@PostMapping("/delete/{id}")
 	public String delete(@PathVariable Long id) {
 
-		productService.deleteProduct(id);
+		productCommandService.deleteProduct(id);
 
 		return "redirect:/admin/products";
 	}
