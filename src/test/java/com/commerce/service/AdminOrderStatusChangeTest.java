@@ -18,7 +18,7 @@ import com.commerce.config.IntegrationTest;
 import com.commerce.order.domain.OrderAmount;
 import com.commerce.order.domain.Orders;
 import com.commerce.order.repository.OrderRepository;
-import com.commerce.order.service.OrderService;
+import com.commerce.order.service.OrderCommandService;
 import com.commerce.user.domain.User;
 import com.commerce.user.repository.UserRepository;
 
@@ -30,7 +30,7 @@ import com.commerce.user.repository.UserRepository;
 @IntegrationTest
 class AdminOrderStatusChangeTest {
 
-	@Autowired OrderService orderService;
+	@Autowired OrderCommandService orderCommandService;
 	@Autowired OrderRepository orderRepository;
 	@Autowired UserRepository userRepository;
 
@@ -61,7 +61,7 @@ class AdminOrderStatusChangeTest {
 		Orders paid = saveOrder(OrderStatus.PAID);
 		Orders canceled = saveOrder(OrderStatus.CANCELED);
 
-		assertThatThrownBy(() -> orderService.changeStatus(List.of(paid.getId(), canceled.getId()), OrderStatus.PREPARING))
+		assertThatThrownBy(() -> orderCommandService.changeStatus(List.of(paid.getId(), canceled.getId()), OrderStatus.PREPARING))
 			.isInstanceOf(ApiException.class)
 			.extracting("responseCode").isEqualTo(GeneralResponseCode.ORDER_STATUS_CHANGE_NOT_ALLOWED);
 
@@ -75,7 +75,7 @@ class AdminOrderStatusChangeTest {
 		Orders first = saveOrder(OrderStatus.PAID);
 		Orders second = saveOrder(OrderStatus.PAID);
 
-		orderService.changeStatus(List.of(first.getId(), second.getId()), OrderStatus.PREPARING);
+		orderCommandService.changeStatus(List.of(first.getId(), second.getId()), OrderStatus.PREPARING);
 
 		assertThat(statusOf(first)).isEqualTo(OrderStatus.PREPARING);
 		assertThat(statusOf(second)).isEqualTo(OrderStatus.PREPARING);

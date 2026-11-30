@@ -19,7 +19,8 @@ import com.commerce.common.exception.ApiException;
 import com.commerce.common.enums.OrderStatus;
 import com.commerce.admin.dto.AdminOrderListResponseDTO;
 import com.commerce.admin.dto.AdminOrderSearchCond;
-import com.commerce.order.service.OrderService;
+import com.commerce.order.service.OrderCommandService;
+import com.commerce.order.service.OrderQueryService;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,7 +31,8 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class AdminOrderController {
 
-	private final OrderService orderService;
+	private final OrderQueryService orderQueryService;
+	private final OrderCommandService orderCommandService;
 
 	@GetMapping
 	public String orderList(AdminOrderSearchCond cond, @RequestParam(defaultValue = "0") int page, Model model) {
@@ -40,7 +42,7 @@ public class AdminOrderController {
 			cond.getStartDate(), cond.getEndDate());
 
 		int size = 20; // page size
-		Page<AdminOrderListResponseDTO> pageOrder = orderService.getOrderList(cond, PageRequest.of(page, size));
+		Page<AdminOrderListResponseDTO> pageOrder = orderQueryService.getOrderList(cond, PageRequest.of(page, size));
 		model.addAttribute("orders", pageOrder.getContent());
 		model.addAttribute("page", pageOrder);
 
@@ -62,7 +64,7 @@ public class AdminOrderController {
 			return redirect;
 		}
 		try {
-			orderService.changeStatus(orderIds, status);
+			orderCommandService.changeStatus(orderIds, status);
 		} catch (ApiException e) {
 			log.warn("주문 상태 변경 거절: orderIds={}, status={}, message={}", orderIds, status, e.getMessage());
 			redirectAttributes.addFlashAttribute("statusChangeError", e.getMessage());

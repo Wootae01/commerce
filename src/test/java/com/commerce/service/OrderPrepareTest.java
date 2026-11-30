@@ -91,7 +91,7 @@ class OrderPrepareTest extends PaymentIntegrationTestSupport {
 		addToCart(socksId, socksOptionId, 3);
 
 		// when
-		Orders order = orderService.prepareOrder(cartOrderForm(allCartProductIds()));
+		Orders order = orderCommandService.prepareOrder(user, cartOrderForm(allCartProductIds()));
 
 		// then
 		OrderDetailResponseDTO detail = detailOf(order);
@@ -116,7 +116,7 @@ class OrderPrepareTest extends PaymentIntegrationTestSupport {
 		addToCart(socksId, socksOptionId, 1);
 
 		// when - 티셔츠 L 2개 바로구매
-		Orders order = orderService.prepareOrder(buyNowForm(shirtId, largeOptionId, 2));
+		Orders order = orderCommandService.prepareOrder(user, buyNowForm(shirtId, largeOptionId, 2));
 
 		// then
 		OrderDetailResponseDTO detail = detailOf(order);
@@ -138,7 +138,7 @@ class OrderPrepareTest extends PaymentIntegrationTestSupport {
 		List<Long> orderedIds = allCartProductIds();
 		addToCart(productId, optionId, 1);
 
-		Orders order = orderService.prepareOrder(cartOrderForm(orderedIds));
+		Orders order = orderCommandService.prepareOrder(user, cartOrderForm(orderedIds));
 		paymentTxService.lockAndDeductStock(order.getOrderNumber(), "paymentKey");
 
 		// when
@@ -169,7 +169,7 @@ class OrderPrepareTest extends PaymentIntegrationTestSupport {
 		addToCart(socksId, socksOptionId, 1);
 
 		// when
-		Orders order = orderService.prepareOrder(cartOrderForm(allCartProductIds()));
+		Orders order = orderCommandService.prepareOrder(user, cartOrderForm(allCartProductIds()));
 
 		// then - 주문 상품 행을 넣은 순서(id 순)의 옵션 = FK 확인으로 옵션 S락을 잡는 순서
 		assertThat(orderProductRepository.findOrderProductByOrderIdWithProduct(order.getId()).stream()
@@ -361,7 +361,7 @@ class OrderPrepareTest extends PaymentIntegrationTestSupport {
 			productRepository.findById(socksId).orElseThrow().softDelete("admin"));
 
 		// when & then - 앞에 담은 티셔츠의 재고 부족이 거절 이유다
-		assertThatThrownBy(() -> orderService.prepareOrder(cartOrderForm(cartProductIds)))
+		assertThatThrownBy(() -> orderCommandService.prepareOrder(user, cartOrderForm(cartProductIds)))
 			.isInstanceOf(ApiException.class)
 			.extracting("responseCode").isEqualTo(GeneralResponseCode.PRODUCT_OUT_OF_STOCK);
 		assertThat(orderRepository.count()).as("주문").isZero();
@@ -370,11 +370,11 @@ class OrderPrepareTest extends PaymentIntegrationTestSupport {
 	// 주문 방식별로 주문할 준비를 하고(장바구니 주문이면 지금 담는다), 실행하면 주문을 만드는 동작을 돌려준다
 	private Runnable orderPlacer(OrderType orderType, Long productId, Long optionId, int quantity) {
 		if (orderType == OrderType.BUY_NOW) {
-			return () -> orderService.prepareOrder(buyNowForm(productId, optionId, quantity));
+			return () -> orderCommandService.prepareOrder(user, buyNowForm(productId, optionId, quantity));
 		}
 		addToCart(productId, optionId, quantity);
 		List<Long> cartProductIds = allCartProductIds();
-		return () -> orderService.prepareOrder(cartOrderForm(cartProductIds));
+		return () -> orderCommandService.prepareOrder(user, cartOrderForm(cartProductIds));
 	}
 
 	private OrderCreateRequestDTO buyNowForm(Long productId, Long optionId, int quantity) {
@@ -418,6 +418,6 @@ class OrderPrepareTest extends PaymentIntegrationTestSupport {
 
 	private OrderDetailResponseDTO detailOf(Orders order) {
 		User user = userRepository.findById(userId).orElseThrow();
-		return orderService.getMyOrderDetail(order.getOrderNumber(), user);
+		return orderQueryService.getMyOrderDetail(order.getOrderNumber(), user);
 	}
 }

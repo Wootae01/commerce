@@ -49,10 +49,10 @@ class OrderOwnershipTest extends PaymentIntegrationTestSupport {
 		Orders order = prepareOrder();
 
 		// when & then
-		assertThatThrownBy(() -> orderService.findMyOrder(MISSING_ORDER_NUMBER, otherUserId))
+		assertThatThrownBy(() -> orderQueryService.findMyOrder(MISSING_ORDER_NUMBER, otherUserId))
 			.isInstanceOf(ApiException.class)
 			.extracting("responseCode").isEqualTo(GeneralResponseCode.ORDER_NOT_FOUND);
-		assertThatThrownBy(() -> orderService.findMyOrder(order.getOrderNumber(), otherUserId))
+		assertThatThrownBy(() -> orderQueryService.findMyOrder(order.getOrderNumber(), otherUserId))
 			.isInstanceOf(ApiException.class)
 			.extracting("responseCode").isEqualTo(GeneralResponseCode.ORDER_NOT_FOUND);
 		assertThat(output.getOut()).contains("본인 주문이 아닙니다. orderNumber=" + order.getOrderNumber()
@@ -66,7 +66,7 @@ class OrderOwnershipTest extends PaymentIntegrationTestSupport {
 		Orders order = prepareOrder();
 
 		// when
-		Orders found = orderService.findMyOrder(order.getOrderNumber(), userId);
+		Orders found = orderQueryService.findMyOrder(order.getOrderNumber(), userId);
 
 		// then
 		assertThat(found.getId()).isEqualTo(order.getId());

@@ -5,7 +5,7 @@ import com.commerce.common.enums.PaymentType;
 import com.commerce.common.code.GeneralResponseCode;
 import com.commerce.common.exception.ApiException;
 import com.commerce.order.domain.Orders;
-import com.commerce.order.service.OrderService;
+import com.commerce.order.service.OrderQueryService;
 import com.commerce.payment.domain.Payment;
 import com.commerce.payment.dto.CancelResponseDTO;
 import com.commerce.payment.repository.PaymentRepository;
@@ -28,14 +28,14 @@ public class PayService {
 	// 취소도 같다. 그래도 모르면 취소 처리 중(CANCEL_REQUESTED)
 	private static final int CANCEL_MAX_RETRIES = 1;
 
-	private final OrderService orderService;
+	private final OrderQueryService orderQueryService;
 	private final PaymentTxService paymentTxService;
 	private final PaymentApprovalService paymentApprovalService;
 	private final PaymentCancelService paymentCancelService;
 	private final PaymentRepository paymentRepository;
 
 	public CancelResponseDTO cancel(String orderNumber, Long userId) {
-		Orders order = orderService.findMyOrder(orderNumber, userId);
+		Orders order = orderQueryService.findMyOrder(orderNumber, userId);
 
 		// 1. 주문 잠금 + 상태 전이 (→ CANCEL_REQUESTED) - 동시 취소 요청 방지
 		String paymentKey = paymentTxService.beginCancel(order.getId());
@@ -66,7 +66,7 @@ public class PayService {
 			req.getOrderId(), req.getPaymentKey(), req.getAmount());
 
 		// 1. 주문 조회 (본인 주문만)
-		Orders order = orderService.findMyOrder(req.getOrderId(), userId);
+		Orders order = orderQueryService.findMyOrder(req.getOrderId(), userId);
 
 		// 2. 같은 paymentKey로 이미 확정을 시작한 주문(새로고침·재전송)이면 토스를 다시 부르지 않고 지금 상태를 돌려준다
 		if (isAlreadyRequested(order, req)) {
@@ -86,7 +86,7 @@ public class PayService {
 
 	// 결제 결과(결제 완료 화면, 확정 응답, 결제 대기 화면 폴링)
 	public PaySuccessDTO getPaymentResult(String orderNumber, Long userId) {
-		Orders order = orderService.findMyOrder(orderNumber, userId);
+		Orders order = orderQueryService.findMyOrder(orderNumber, userId);
 		Payment payment = paymentRepository.findByOrderId(order.getId()).orElse(null);
 		return PaySuccessDTO.from(order, payment);
 	}

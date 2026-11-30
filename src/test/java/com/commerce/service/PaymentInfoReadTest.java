@@ -86,7 +86,7 @@ class PaymentInfoReadTest extends PaymentIntegrationTestSupport {
 		User user = userRepository.findById(userId).orElseThrow();
 
 		// when
-		OrderDetailResponseDTO detail = orderService.getMyOrderDetail(order.getOrderNumber(), user);
+		OrderDetailResponseDTO detail = orderQueryService.getMyOrderDetail(order.getOrderNumber(), user);
 
 		// then
 		assertThat(detail.getPaymentInfo().getPaymentMethod()).isEqualTo("간편결제");
@@ -103,7 +103,7 @@ class PaymentInfoReadTest extends PaymentIntegrationTestSupport {
 		cond.setPaymentType(PaymentType.CARD);
 
 		// when
-		Page<AdminOrderListResponseDTO> result = orderService.getOrderList(cond, PageRequest.of(0, 20));
+		Page<AdminOrderListResponseDTO> result = orderQueryService.getOrderList(cond, PageRequest.of(0, 20));
 
 		// then
 		assertThat(result.getContent())
@@ -123,8 +123,8 @@ class PaymentInfoReadTest extends PaymentIntegrationTestSupport {
 		card.setPaymentType(PaymentType.CARD);
 
 		// when - 한 페이지에 1건씩이라 전체 건수를 따로 센다
-		Page<AdminOrderListResponseDTO> all = orderService.getOrderList(new AdminOrderSearchCond(), PageRequest.of(0, 1));
-		Page<AdminOrderListResponseDTO> cardOnly = orderService.getOrderList(card, PageRequest.of(0, 1));
+		Page<AdminOrderListResponseDTO> all = orderQueryService.getOrderList(new AdminOrderSearchCond(), PageRequest.of(0, 1));
+		Page<AdminOrderListResponseDTO> cardOnly = orderQueryService.getOrderList(card, PageRequest.of(0, 1));
 
 		// then
 		assertThat(all.getTotalElements()).as("전체").isEqualTo(4);
@@ -136,13 +136,13 @@ class PaymentInfoReadTest extends PaymentIntegrationTestSupport {
 	void adminSearch_queryCountIndependentOfOrderCount() {
 		// given
 		paidOrder("카드");
-		long withOneOrder = countQueries(() -> orderService.getOrderList(new AdminOrderSearchCond(), PageRequest.of(0, 20)));
+		long withOneOrder = countQueries(() -> orderQueryService.getOrderList(new AdminOrderSearchCond(), PageRequest.of(0, 20)));
 		paidOrder("카드");
 		paidOrder("간편결제");
 		paidOrder("카드");
 
 		// when
-		long withFourOrders = countQueries(() -> orderService.getOrderList(new AdminOrderSearchCond(), PageRequest.of(0, 20)));
+		long withFourOrders = countQueries(() -> orderQueryService.getOrderList(new AdminOrderSearchCond(), PageRequest.of(0, 20)));
 
 		// then
 		assertThat(withFourOrders).isEqualTo(withOneOrder);

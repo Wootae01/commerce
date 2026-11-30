@@ -30,7 +30,7 @@ class OrderListTest extends PaymentIntegrationTestSupport {
 		User user = userRepository.findById(userId).orElseThrow();
 
 		// when
-		Page<OrderResponseDTO> page = orderService.findOrderList(user, PageRequest.of(0, 10));
+		Page<OrderResponseDTO> page = orderQueryService.findOrderList(user, PageRequest.of(0, 10));
 
 		// then
 		assertThat(page.getContent()).extracting(OrderResponseDTO::getOrderNumber)

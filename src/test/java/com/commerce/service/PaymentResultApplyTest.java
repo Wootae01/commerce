@@ -33,7 +33,7 @@ import com.commerce.order.domain.Orders;
 import com.commerce.order.dto.OrderCreateRequestDTO;
 import com.commerce.order.repository.OrderProductRepository;
 import com.commerce.order.repository.OrderRepository;
-import com.commerce.order.service.OrderService;
+import com.commerce.order.service.OrderCommandService;
 import com.commerce.payment.domain.Payment;
 import com.commerce.payment.external.TossPaymentResponse;
 import com.commerce.payment.service.FailureReason;
@@ -58,7 +58,7 @@ class PaymentResultApplyTest {
 	private static final FailureReason REJECTED = new FailureReason("REJECT_CARD_COMPANY", "카드사에서 승인을 거절했습니다.");
 
 	@Autowired PaymentTxService paymentTxService;
-	@Autowired OrderService orderService;
+	@Autowired OrderCommandService orderCommandService;
 	@Autowired OrderRepository orderRepository;
 	@Autowired OrderProductRepository orderProductRepository;
 	@Autowired ProductRepository productRepository;
@@ -73,12 +73,13 @@ class PaymentResultApplyTest {
 
 	@MockitoBean SecurityUtil securityUtil;
 
+	private User user;
 	private Long productId;
 	private Long optionId;
 
 	@BeforeEach
 	void setUp() {
-		User user = userRepository.save(User.builder()
+		user = userRepository.save(User.builder()
 			.customerPaymentKey("customerPaymentKey")
 			.email("c@naver.com")
 			.name("홍길동")
@@ -182,7 +183,7 @@ class PaymentResultApplyTest {
 	@DisplayName("결제를 시작할 수 없는 주문(이미 취소됨)이면 결제 시작이 거절되고, 결제 정보가 생기지 않으며 재고도 그대로다")
 	void startPayment_rejected_noPaymentCreated() {
 		// given - 결제를 시도하지 않고 취소된 주문
-		Orders order = orderService.prepareOrder(orderForm(OrderType.BUY_NOW));
+		Orders order = orderCommandService.prepareOrder(user, orderForm(OrderType.BUY_NOW));
 		jdbcTemplate.update("update orders set order_status = 'CANCELED' where order_id = ?", order.getId());
 
 		// when & then
@@ -202,7 +203,7 @@ class PaymentResultApplyTest {
 
 		OrderCreateRequestDTO dto = orderForm(OrderType.CART);
 		dto.setCartProductIds(List.of(cartProductId));
-		Orders order = orderService.prepareOrder(dto);
+		Orders order = orderCommandService.prepareOrder(user, dto);
 		paymentTxService.lockAndDeductStock(order.getOrderNumber(), "paymentKey");
 
 		SecurityContextHolder.clearContext();
@@ -259,7 +260,7 @@ class PaymentResultApplyTest {
 
 	// 바로구매 주문 생성 → 결제 확정 시작(PAYMENT_PENDING, 재고 차감)
 	private Orders pendingOrder() {
-		Orders order = orderService.prepareOrder(orderForm(OrderType.BUY_NOW));
+		Orders order = orderCommandService.prepareOrder(user, orderForm(OrderType.BUY_NOW));
 		paymentTxService.lockAndDeductStock(order.getOrderNumber(), "paymentKey");
 		return order;
 	}

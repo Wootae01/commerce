@@ -46,7 +46,7 @@ import com.commerce.product.repository.ProductOptionRepository;
 import com.commerce.user.repository.UserRepository;
 import com.commerce.common.util.SecurityUtil;
 import com.commerce.payment.service.PayService;
-import com.commerce.order.service.OrderService;
+import com.commerce.order.service.OrderCommandService;
 import com.commerce.cart.service.CartService;
 
 import lombok.extern.slf4j.Slf4j;
@@ -66,7 +66,7 @@ class PayServiceTest {
 	private PayService payService;
 
 	@Autowired
-	private OrderService orderService;
+	private OrderCommandService orderCommandService;
 	@Autowired
 	private OrderRepository orderRepository;
 	@Autowired
@@ -154,7 +154,7 @@ class PayServiceTest {
 		dto.setOptionId(option.getId());
 		dto.setQuantity(quantity);
 
-		Orders orders = orderService.prepareOrder(dto);
+		Orders orders = orderCommandService.prepareOrder(user, dto);
 
 		String orderNumber = orders.getOrderNumber();
 		String paymentKey = UUID.randomUUID().toString();
@@ -220,7 +220,7 @@ class PayServiceTest {
 		// 서로 다른 주문 준비
 		List<PayConfirmDTO> reqs = new ArrayList<>();
 		for (int i = 0; i < n; i++) {
-			Orders orders = orderService.prepareOrder(dto);
+			Orders orders = orderCommandService.prepareOrder(user, dto);
 
 			String orderNumber = orders.getOrderNumber();
 			String paymentKey = "test_payment_key_concurrency" + i;
@@ -304,8 +304,8 @@ class PayServiceTest {
 		dto.setOptionId(option.getId());
 		dto.setQuantity(1);
 
-		Orders order1 = orderService.prepareOrder(dto);
-		Orders order2 = orderService.prepareOrder(dto);
+		Orders order1 = orderCommandService.prepareOrder(user, dto);
+		Orders order2 = orderCommandService.prepareOrder(user, dto);
 
 		// when - 첫 번째 주문 성공
 		PayConfirmDTO req1 = new PayConfirmDTO(
@@ -356,7 +356,7 @@ class PayServiceTest {
 		dto.setOptionId(option.getId());
 		dto.setQuantity(1);
 
-		Orders order = orderService.prepareOrder(dto);
+		Orders order = orderCommandService.prepareOrder(user, dto);
 
 		// 토스 confirm 거절(4xx) stub
 		stubFor(post(urlEqualTo("/v1/payments/confirm"))
@@ -413,7 +413,7 @@ class PayServiceTest {
 		dto.setOptionId(l.getId());
 		dto.setQuantity(2);
 
-		Orders order = orderService.prepareOrder(dto);
+		Orders order = orderCommandService.prepareOrder(user, dto);
 
 		// when
 		payService.confirm(new PayConfirmDTO(
