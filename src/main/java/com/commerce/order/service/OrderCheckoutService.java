@@ -15,7 +15,7 @@ import com.commerce.order.dto.OrderMapper;
 import com.commerce.order.dto.OrderPriceDTO;
 import com.commerce.product.domain.Product;
 import com.commerce.product.domain.ProductOption;
-import com.commerce.product.service.ProductService;
+import com.commerce.product.service.ProductQueryService;
 import com.commerce.user.domain.User;
 
 import lombok.RequiredArgsConstructor;
@@ -30,7 +30,7 @@ import lombok.RequiredArgsConstructor;
 public class OrderCheckoutService {
 
 	private final CartService cartService;
-	private final ProductService productService;
+	private final ProductQueryService productQueryService;
 	private final OrderMapper orderMapper;
 
 	@Value("${toss.payments.client-key}")
@@ -46,8 +46,8 @@ public class OrderCheckoutService {
 
 	// 바로구매 주문서. 옵션을 고르지 않았으면 기본 옵션으로 산다
 	public OrderCheckoutResponse getBuyNowCheckout(User user, Long productId, Long optionId, int quantity) {
-		Product product = productService.findById(productId);
-		ProductOption option = productService.resolveOption(productId, optionId);
+		Product product = productQueryService.findById(productId);
+		ProductOption option = productQueryService.resolveOption(productId, optionId);
 		OrderItemDTO item = orderMapper.toOrderItemDTOFromCart(product, quantity, option);
 
 		return checkout(user, OrderType.BUY_NOW, List.of(item), item.getLineTotal());
