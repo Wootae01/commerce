@@ -174,7 +174,7 @@ class PaymentFailureReasonTest extends PaymentIntegrationTestSupport {
 
 		// then
 		User user = userRepository.findById(userId).orElseThrow();
-		OrderDetailResponseDTO detail = orderService.getMyOrderDetail(order.getOrderNumber(), user);
+		OrderDetailResponseDTO detail = orderQueryService.getMyOrderDetail(order.getOrderNumber(), user);
 		assertThat(detail.getPaymentInfo().getFailureMessage()).isEqualTo("카드사에서 승인을 거절했습니다.");
 		assertThat(paymentOf(order).getFailureCode()).isEqualTo("REJECT_CARD_COMPANY");
 	}

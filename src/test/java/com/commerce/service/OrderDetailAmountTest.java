@@ -97,11 +97,11 @@ class OrderDetailAmountTest extends PaymentIntegrationTestSupport {
 		dto.setProductId(shirtId);
 		dto.setOptionId(largeOptionId);
 		dto.setQuantity(2);
-		return orderService.prepareOrder(dto);
+		return orderCommandService.prepareOrder(user, dto);
 	}
 
 	private OrderDetailResponseDTO detailOf(Orders order) {
 		User user = userRepository.findById(userId).orElseThrow();
-		return orderService.getMyOrderDetail(order.getOrderNumber(), user);
+		return orderQueryService.getMyOrderDetail(order.getOrderNumber(), user);
 	}
 }

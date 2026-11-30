@@ -27,7 +27,8 @@ import com.commerce.order.domain.Orders;
 import com.commerce.order.dto.OrderCreateRequestDTO;
 import com.commerce.order.repository.OrderProductRepository;
 import com.commerce.order.repository.OrderRepository;
-import com.commerce.order.service.OrderService;
+import com.commerce.order.service.OrderCommandService;
+import com.commerce.order.service.OrderQueryService;
 import com.commerce.payment.dto.PayConfirmDTO;
 import com.commerce.payment.external.TossPaymentClient;
 import com.commerce.payment.scheduler.PaymentRecoveryScheduler;
@@ -61,7 +62,8 @@ abstract class PaymentIntegrationTestSupport {
 
 	@Autowired PayService payService;
 	@Autowired PaymentRecoveryScheduler paymentRecoveryScheduler;
-	@Autowired OrderService orderService;
+	@Autowired OrderQueryService orderQueryService;
+	@Autowired OrderCommandService orderCommandService;
 	@Autowired OrderRepository orderRepository;
 	@Autowired OrderProductRepository orderProductRepository;
 	@Autowired ProductRepository productRepository;
@@ -76,13 +78,14 @@ abstract class PaymentIntegrationTestSupport {
 	@MockitoSpyBean ProductJdbcRepository productJdbcRepository;
 	@MockitoSpyBean TossPaymentClient tossPaymentClient;
 
+	User user;
 	Long userId;
 	Long productId;
 	Long optionId;
 
 	@BeforeEach
 	void setUpUserAndProduct() {
-		User user = userRepository.save(User.builder()
+		user = userRepository.save(User.builder()
 			.customerPaymentKey("customerPaymentKey")
 			.email("c@naver.com")
 			.name("홍길동")
@@ -124,7 +127,7 @@ abstract class PaymentIntegrationTestSupport {
 		dto.setProductId(productId);
 		dto.setOptionId(optionId);
 		dto.setQuantity(1);
-		return orderService.prepareOrder(dto);
+		return orderCommandService.prepareOrder(user, dto);
 	}
 
 	// 결제 확정까지 끝난 주문(취소 테스트의 시작점). 승인 응답을 200으로 바꿔 둔다

@@ -1,135 +1,44 @@
 package com.commerce.order.service;
 
-import java.time.LocalDateTime;
-import java.time.LocalTime;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import com.commerce.common.code.GeneralResponseCode;
-import com.commerce.common.exception.ApiException;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataAccessException;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.commerce.cart.domain.CartProduct;
-import com.commerce.order.domain.Orders;
-import com.commerce.product.domain.Product;
-import com.commerce.product.domain.ProductOption;
-import com.commerce.user.domain.User;
+import com.commerce.cart.repository.CartProductRepository;
+import com.commerce.common.code.GeneralResponseCode;
 import com.commerce.common.enums.OrderStatus;
-import com.commerce.payment.domain.Payment;
-import com.commerce.payment.repository.PaymentRepository;
-import com.commerce.admin.dto.AdminOrderListResponseDTO;
-import com.commerce.admin.dto.AdminOrderSearchCond;
+import com.commerce.common.exception.ApiException;
+import com.commerce.order.domain.Orders;
 import com.commerce.order.dto.OrderCartProductRow;
 import com.commerce.order.dto.OrderCreateRequestDTO;
-import com.commerce.order.dto.OrderDetailResponseDTO;
-import com.commerce.order.dto.OrderMapper;
-import com.commerce.order.dto.OrderHeaderRow;
-import com.commerce.order.dto.OrderItemRow;
-import com.commerce.order.dto.OrderProductResponseDTO;
 import com.commerce.order.dto.OrderProductRow;
-import com.commerce.order.dto.OrderResponseDTO;
-import com.commerce.cart.repository.CartProductRepository;
 import com.commerce.order.repository.OrderCartProductJdbcRepository;
 import com.commerce.order.repository.OrderProductJdbcRepository;
-import com.commerce.order.repository.OrderProductRepository;
 import com.commerce.order.repository.OrderRepository;
+import com.commerce.product.domain.Product;
+import com.commerce.product.domain.ProductOption;
 import com.commerce.product.service.ProductQueryService;
-import com.commerce.common.util.SecurityUtil;
+import com.commerce.user.domain.User;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+/**
+ * 주문 변경. 주문 만들기(장바구니·바로구매)와 관리자 배송 상태 변경을 맡는다.
+ */
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 @Slf4j
-public class OrderService {
+public class OrderCommandService {
 
 	private final OrderRepository orderRepository;
 	private final CartProductRepository cartProductRepository;
 	private final ProductQueryService productQueryService;
-	private final SecurityUtil securityUtil;
-	private final OrderProductRepository orderProductRepository;
 	private final OrderProductJdbcRepository orderProductJdbcRepository;
 	private final OrderCartProductJdbcRepository orderCartProductJdbcRepository;
-	private final OrderMapper orderMapper;
-	private final PaymentRepository paymentRepository;
-
-	@Value("${app.image.default-path}")
-	private String imageDefaultPath;
-
-	// 주문 리스트 반환
-	public Page<OrderResponseDTO> findOrderList(User user, Pageable pageable) {
-
-		// 주문 단위 페이징
-		Page<OrderHeaderRow> orderHeaders = orderRepository.findOrderHeaders(user, pageable);
-		List<OrderHeaderRow> headers = orderHeaders.getContent();
-		if (headers.isEmpty()) {
-			return new PageImpl<>(List.of(), pageable, orderHeaders.getTotalElements());
-		}
-
-		// 주문 아이템 조회
-		List<Long> orderIds = headers.stream()
-			.map(OrderHeaderRow::orderId)
-			.toList();
-
-		List<OrderItemRow> orderItemRows = orderProductRepository.findOrderItemsByOrderIds(orderIds);
-
-
-		// 이미지 조회
-		List<Long> productIds = orderItemRows.stream()
-			.map(OrderItemRow::productId)
-			.distinct()
-			.toList();
-
-		// productId -> mainImageUrl
-		Map<Long, String> mainUrlByProductId = productQueryService.findMainImageUrls(productIds);
-
-		//  orderId -> OrderResponseDTO. 헤더 기준으로 먼저 만들어 순서 보장
-		Map<Long, OrderResponseDTO> byOrderId = new LinkedHashMap<>();
-		for (OrderHeaderRow h : orderHeaders) {
-			byOrderId.put(
-				h.orderId(),
-				new OrderResponseDTO(
-					h.orderNumber(),
-					h.orderDate(),
-					h.orderStatus(),
-					new ArrayList<>(),
-					h.finalPrice()
-				)
-			);
-		}
-
-		// 아이템 붙이기
-		for (OrderItemRow r : orderItemRows) {
-			OrderResponseDTO orderDto = byOrderId.get(r.orderId());
-			if (orderDto == null) continue;
-
-			String imageUrl = mainUrlByProductId.getOrDefault(r.productId(), imageDefaultPath);
-
-			orderDto.getProductDTOS().add(
-				new OrderProductResponseDTO(
-					r.productId(),
-					r.productName(),
-					r.optionName(),
-					r.quantity(),
-					r.price(),
-					imageUrl
-				)
-			);
-		}
-		List<OrderResponseDTO> result = new ArrayList<>(byOrderId.values());
-
-		return new PageImpl<>(result, pageable, orderHeaders.getTotalElements());
-	}
 
 	// 관리자 주문 상태 변경: 배송 흐름으로 한 단계씩만. 하나라도 허용되지 않으면 예외로 전부 롤백
 	@Transactional
@@ -140,72 +49,34 @@ public class OrderService {
 		}
 	}
 
-	// 관리자 주문 검색
-	public Page<AdminOrderListResponseDTO> getOrderList(AdminOrderSearchCond cond, Pageable pageable) {
-		LocalDateTime start = null;
-		LocalDateTime end = null;
-		if (cond.getStartDate() != null) {
-			start = cond.getStartDate().atTime(LocalTime.MIN);
-		}
-		if (cond.getEndDate() != null) {
-			end = cond.getEndDate().atTime(LocalTime.MAX);
-		}
-		return orderRepository.searchAdminOrders(cond.getKeyword(), start, end,
-			cond.getOrderStatus(), cond.getPaymentType(), pageable)
-			.map(AdminOrderListResponseDTO::from);
-	}
-
-	public Orders findByOrderNumber(String orderNumber) {
-		return orderRepository.findByOrderNumber(orderNumber)
-			.orElseThrow(() -> new ApiException(GeneralResponseCode.ORDER_NOT_FOUND));
-	}
-
-	// 타인의 주문번호로 요청하는 경우를 막기 위해 주문 소유자를 검증한다.
-	// 남의 주문도 없는 주문과 같은 응답을 줘서 주문번호가 있는지 알 수 없게 한다. 구별은 경고 로그로만 한다.
-	public Orders findMyOrder(String orderNumber, Long userId) {
-		Orders order = findByOrderNumber(orderNumber);
-		if (!order.getUser().getId().equals(userId)) {
-			log.warn("본인 주문이 아닙니다. orderNumber={}, orderUserId={}, userId={}", orderNumber,
-				order.getUser().getId(), userId);
-			throw new ApiException(GeneralResponseCode.ORDER_NOT_FOUND);
-		}
-		return order;
-	}
-
-	// 구매자 주문 상세(화면·API)
-	public OrderDetailResponseDTO getMyOrderDetail(String orderNumber, User user) {
-		Orders order = findMyOrder(orderNumber, user.getId());
-		Payment payment = paymentRepository.findByOrderId(order.getId()).orElse(null);
-		return orderMapper.toOrderDetailResponseDTO(order, payment, user);
-	}
-
 	/**
 	 * <p>바로구매와 장바구니 주문은 무엇을 몇 개 사는지 알아내는 입구만 다르고, 그 뒤(재고 확인·상품 합계·주문 이름·저장)는 같다.
 	 * 장바구니 주문은 결제 후 장바구니에서 뺄 상품을 알 수 있게 장바구니 연결도 저장한다.
 	 *
 	 * <p>주문 상품·장바구니 연결은 JDBC batch로 넣으므로, 돌려준 주문 객체의 orderProducts·orderCartProducts는 비어 있다. 읽으면 안 된다.
+	 *
+	 * @param user 주문하는 사용자. 장바구니 주문은 이 사용자의 장바구니 상품만 주문할 수 있다.
 	 */
 	@Transactional
-	public Orders prepareOrder(OrderCreateRequestDTO dto) {
+	public Orders prepareOrder(User user, OrderCreateRequestDTO dto) {
 		return switch (dto.getOrderType()) {
 			case CART -> {
-				List<CartProduct> cartProducts = findOrderableCartProducts(dto.getCartProductIds());
-				Orders order = saveOrder(dto, cartProducts.stream().map(OrderProductDraft::of).toList());
+				List<CartProduct> cartProducts = findOrderableCartProducts(dto.getCartProductIds(), user.getId());
+				Orders order = saveOrder(dto, user, cartProducts.stream().map(OrderProductDraft::of).toList());
 				saveCartLinks(order, cartProducts);
 				yield order;
 			}
-			case BUY_NOW -> saveOrder(dto, List.of(buyNowDraft(dto)));
+			case BUY_NOW -> saveOrder(dto, user, List.of(buyNowDraft(dto)));
 		};
 	}
 
 	// 장바구니 주문 입구: 본인 장바구니 상품만 조회하고, 요청한 ID 중 하나라도 빠지면 거부한다.
 	// 담은 뒤 판매 중지된 상품·옵션은 조회되므로 공통 처리에서 거부한다.
-	private List<CartProduct> findOrderableCartProducts(List<Long> cartProductIds) {
+	private List<CartProduct> findOrderableCartProducts(List<Long> cartProductIds, Long userId) {
 		if (cartProductIds == null || cartProductIds.isEmpty()) {
 			throw new ApiException(GeneralResponseCode.ORDER_EMPTY);
 		}
 
-		Long userId = securityUtil.getCurrentUser().getId();
 		List<CartProduct> cartProducts = cartProductRepository.findAllByIdWithProductAndUserId(cartProductIds, userId);
 		if (cartProducts.size() != cartProductIds.stream().distinct().count()) {
 			throw new ApiException(GeneralResponseCode.CART_ITEM_NOT_FOUND);
@@ -225,14 +96,14 @@ public class OrderService {
 	}
 
 	// 공통: 주문 가능 확인 → 상품 합계 → 주문 이름 → 주문 저장 → 주문 상품 저장
-	private Orders saveOrder(OrderCreateRequestDTO dto, List<OrderProductDraft> drafts) {
+	private Orders saveOrder(OrderCreateRequestDTO dto, User user, List<OrderProductDraft> drafts) {
 		for (OrderProductDraft draft : drafts) {
 			validateOrderable(draft);
 		}
 
 		int productsTotal = drafts.stream().mapToInt(OrderProductDraft::lineTotal).sum();
 		Orders order = orderRepository.saveAndFlush(Orders.createOrder(
-			securityUtil.getCurrentUser(), dto.getOrderType(), buildOrderName(drafts), productsTotal,
+			user, dto.getOrderType(), buildOrderName(drafts), productsTotal,
 			dto.getName(), dto.getPhone(), dto.getAddress(), dto.getAddressDetail(), dto.getRequestNote()));
 
 		List<OrderProductRow> rows = drafts.stream()

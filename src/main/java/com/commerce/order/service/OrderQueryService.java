@@ -1,0 +1,155 @@
+package com.commerce.order.service;
+
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.commerce.admin.dto.AdminOrderListResponseDTO;
+import com.commerce.admin.dto.AdminOrderSearchCond;
+import com.commerce.common.code.GeneralResponseCode;
+import com.commerce.common.exception.ApiException;
+import com.commerce.order.domain.Orders;
+import com.commerce.order.dto.OrderDetailResponseDTO;
+import com.commerce.order.dto.OrderHeaderRow;
+import com.commerce.order.dto.OrderItemRow;
+import com.commerce.order.dto.OrderMapper;
+import com.commerce.order.dto.OrderProductResponseDTO;
+import com.commerce.order.dto.OrderResponseDTO;
+import com.commerce.order.repository.OrderProductRepository;
+import com.commerce.order.repository.OrderRepository;
+import com.commerce.payment.domain.Payment;
+import com.commerce.payment.repository.PaymentRepository;
+import com.commerce.product.service.ProductQueryService;
+import com.commerce.user.domain.User;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * 주문 조회. 구매자 주문 목록·상세, 내 주문 찾기(결제가 씀), 관리자 주문 목록을 맡는다.
+ */
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+@Slf4j
+public class OrderQueryService {
+
+	private final OrderRepository orderRepository;
+	private final OrderProductRepository orderProductRepository;
+	private final ProductQueryService productQueryService;
+	private final OrderMapper orderMapper;
+	private final PaymentRepository paymentRepository;
+
+	@Value("${app.image.default-path}")
+	private String imageDefaultPath;
+
+	// 주문 리스트 반환
+	public Page<OrderResponseDTO> findOrderList(User user, Pageable pageable) {
+
+		// 주문 단위 페이징
+		Page<OrderHeaderRow> orderHeaders = orderRepository.findOrderHeaders(user, pageable);
+		List<OrderHeaderRow> headers = orderHeaders.getContent();
+		if (headers.isEmpty()) {
+			return new PageImpl<>(List.of(), pageable, orderHeaders.getTotalElements());
+		}
+
+		// 주문 아이템 조회
+		List<Long> orderIds = headers.stream()
+			.map(OrderHeaderRow::orderId)
+			.toList();
+
+		List<OrderItemRow> orderItemRows = orderProductRepository.findOrderItemsByOrderIds(orderIds);
+
+
+		// 이미지 조회
+		List<Long> productIds = orderItemRows.stream()
+			.map(OrderItemRow::productId)
+			.distinct()
+			.toList();
+
+		// productId -> mainImageUrl
+		Map<Long, String> mainUrlByProductId = productQueryService.findMainImageUrls(productIds);
+
+		//  orderId -> OrderResponseDTO. 헤더 기준으로 먼저 만들어 순서 보장
+		Map<Long, OrderResponseDTO> byOrderId = new LinkedHashMap<>();
+		for (OrderHeaderRow h : orderHeaders) {
+			byOrderId.put(
+				h.orderId(),
+				new OrderResponseDTO(
+					h.orderNumber(),
+					h.orderDate(),
+					h.orderStatus(),
+					new ArrayList<>(),
+					h.finalPrice()
+				)
+			);
+		}
+
+		// 아이템 붙이기
+		for (OrderItemRow r : orderItemRows) {
+			OrderResponseDTO orderDto = byOrderId.get(r.orderId());
+			if (orderDto == null) continue;
+
+			String imageUrl = mainUrlByProductId.getOrDefault(r.productId(), imageDefaultPath);
+
+			orderDto.getProductDTOS().add(
+				new OrderProductResponseDTO(
+					r.productId(),
+					r.productName(),
+					r.optionName(),
+					r.quantity(),
+					r.price(),
+					imageUrl
+				)
+			);
+		}
+		List<OrderResponseDTO> result = new ArrayList<>(byOrderId.values());
+
+		return new PageImpl<>(result, pageable, orderHeaders.getTotalElements());
+	}
+
+	// 관리자 주문 검색
+	public Page<AdminOrderListResponseDTO> getOrderList(AdminOrderSearchCond cond, Pageable pageable) {
+		LocalDateTime start = null;
+		LocalDateTime end = null;
+		if (cond.getStartDate() != null) {
+			start = cond.getStartDate().atTime(LocalTime.MIN);
+		}
+		if (cond.getEndDate() != null) {
+			end = cond.getEndDate().atTime(LocalTime.MAX);
+		}
+		return orderRepository.searchAdminOrders(cond.getKeyword(), start, end,
+			cond.getOrderStatus(), cond.getPaymentType(), pageable)
+			.map(AdminOrderListResponseDTO::from);
+	}
+
+	// 타인의 주문번호로 요청하는 경우를 막기 위해 주문 소유자를 검증한다.
+	// 남의 주문도 없는 주문과 같은 응답을 줘서 주문번호가 있는지 알 수 없게 한다. 구별은 경고 로그로만 한다.
+	public Orders findMyOrder(String orderNumber, Long userId) {
+		Orders order = orderRepository.findByOrderNumber(orderNumber)
+			.orElseThrow(() -> new ApiException(GeneralResponseCode.ORDER_NOT_FOUND));
+		if (!order.getUser().getId().equals(userId)) {
+			log.warn("본인 주문이 아닙니다. orderNumber={}, orderUserId={}, userId={}", orderNumber,
+				order.getUser().getId(), userId);
+			throw new ApiException(GeneralResponseCode.ORDER_NOT_FOUND);
+		}
+		return order;
+	}
+
+	// 구매자 주문 상세(화면·API)
+	public OrderDetailResponseDTO getMyOrderDetail(String orderNumber, User user) {
+		Orders order = findMyOrder(orderNumber, user.getId());
+		Payment payment = paymentRepository.findByOrderId(order.getId()).orElse(null);
+		return orderMapper.toOrderDetailResponseDTO(order, payment, user);
+	}
+}

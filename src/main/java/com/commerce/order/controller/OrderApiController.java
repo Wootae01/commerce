@@ -23,7 +23,8 @@ import com.commerce.order.dto.OrderMapper;
 import com.commerce.order.dto.OrderPrepareResponseDTO;
 import com.commerce.order.dto.OrderResponseDTO;
 import com.commerce.order.service.OrderCheckoutService;
-import com.commerce.order.service.OrderService;
+import com.commerce.order.service.OrderCommandService;
+import com.commerce.order.service.OrderQueryService;
 import com.commerce.payment.dto.CancelResponseDTO;
 import com.commerce.payment.service.PayService;
 import com.commerce.user.domain.User;
@@ -38,7 +39,8 @@ import lombok.RequiredArgsConstructor;
 @RequestMapping("/api/orders")
 public class OrderApiController {
 
-	private final OrderService orderService;
+	private final OrderQueryService orderQueryService;
+	private final OrderCommandService orderCommandService;
 	private final OrderCheckoutService orderCheckoutService;
 	private final OrderMapper orderMapper;
 	private final PayService payService;
@@ -66,7 +68,8 @@ public class OrderApiController {
 	public ResponseEntity<GeneralResponse<OrderPrepareResponseDTO>> createOrder(
 		@Valid @RequestBody OrderCreateRequestDTO request) {
 
-		Orders order = orderService.prepareOrder(request);
+		User user = securityUtil.getCurrentUser();
+		Orders order = orderCommandService.prepareOrder(user, request);
 		return GeneralResponse.toResponseEntity(GeneralResponseCode.CREATED,
 			orderMapper.toOrderPrepareResponseDTO(order));
 	}
@@ -77,7 +80,7 @@ public class OrderApiController {
 		@RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
 
 		User user = securityUtil.getCurrentUser();
-		Page<OrderResponseDTO> result = orderService.findOrderList(user, PageRequest.of(page, size));
+		Page<OrderResponseDTO> result = orderQueryService.findOrderList(user, PageRequest.of(page, size));
 		return GeneralResponse.toResponseEntity(GeneralResponseCode.OK, PageResponse.from(result));
 	}
 
@@ -85,7 +88,7 @@ public class OrderApiController {
 	public ResponseEntity<GeneralResponse<OrderDetailResponseDTO>> getOrder(@PathVariable String orderNumber) {
 		User user = securityUtil.getCurrentUser();
 		return GeneralResponse.toResponseEntity(GeneralResponseCode.OK,
-			orderService.getMyOrderDetail(orderNumber, user));
+			orderQueryService.getMyOrderDetail(orderNumber, user));
 	}
 
 	// 결제한 주문이면 토스 결제 취소까지 진행한다. 200 취소 완료, 202 취소 처리 중
