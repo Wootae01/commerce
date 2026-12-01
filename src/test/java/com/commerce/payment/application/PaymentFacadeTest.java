@@ -28,7 +28,7 @@ import org.wiremock.spring.EnableWireMock;
 
 import com.commerce.config.IntegrationTest;
 import com.commerce.order.domain.Orders;
-import com.commerce.payment.infra.PaymentRepository;
+import com.commerce.payment.infra.JpaPaymentRepository;
 import com.commerce.product.domain.Product;
 import com.commerce.product.domain.ProductOption;
 import com.commerce.user.domain.User;
@@ -73,7 +73,7 @@ class PaymentFacadeTest {
 
 	@Autowired JpaProductRepository productRepository;
 	@Autowired JpaProductOptionRepository productOptionRepository;
-	@Autowired PaymentRepository paymentRepository;
+	@Autowired JpaPaymentRepository paymentRepository;
 
 	@MockitoBean SecurityUtil securityUtil;
 	@Autowired

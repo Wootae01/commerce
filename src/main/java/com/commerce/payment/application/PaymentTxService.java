@@ -1,8 +1,6 @@
 package com.commerce.payment.application;
 
 import java.time.LocalDateTime;
-import java.time.OffsetDateTime;
-import java.time.format.DateTimeParseException;
 import java.util.List;
 import com.commerce.global.domain.GeneralResponseCode;
 import com.commerce.global.domain.ApiException;
@@ -18,8 +16,7 @@ import com.commerce.cart.infra.CartProductRepository;
 import com.commerce.order.domain.OrderRepository;
 import com.commerce.order.application.OrderQueryService;
 import com.commerce.payment.domain.Payment;
-import com.commerce.payment.infra.TossPaymentResponse;
-import com.commerce.payment.infra.PaymentRepository;
+import com.commerce.payment.domain.PaymentRepository;
 import com.commerce.product.application.StockService;
 
 import com.commerce.user.domain.User;
@@ -43,26 +40,13 @@ public class PaymentTxService {
 
 	// 결제 성공 시 장바구니 삭제, 결제 일시, 상태 변경. 반영 후 주문 상태를 돌려준다
 	@Transactional
-	public OrderStatus applyPaymentSuccess(String orderNumber, TossPaymentResponse tossResponse) {
+	public OrderStatus applyPaymentSuccess(String orderNumber, PgPayment pgPayment) {
 		Orders order = orderRepository.findByOrderNumberWithLock(orderNumber)
 			.orElseThrow(() -> new ApiException(GeneralResponseCode.ORDER_NOT_FOUND));
 
-		// 결제 수단
-		PaymentType paymentType = PaymentType.fromTossMethod(tossResponse.method());
-
-		// 결제 일시
-		String approvedAtStr = tossResponse.approvedAt();
-
-		LocalDateTime approvedAt = null;
-		if (approvedAtStr != null && !approvedAtStr.isBlank()) {
-			try {
-				approvedAt = OffsetDateTime.parse(approvedAtStr).toLocalDateTime();
-			} catch (DateTimeParseException e) {
-				log.warn("Invalid approvedAt from Toss. value={}", approvedAtStr, e);
-				approvedAt =LocalDateTime.now();
-			}
-
-		}
+		// 결제 수단·결제 일시는 PG 연동(infra)이 우리 값으로 바꿔서 준다
+		PaymentType paymentType = pgPayment.paymentType();
+		LocalDateTime approvedAt = pgPayment.approvedAt();
 
 		// 이미 처리된 주문(즉시 확정·보정 스케줄러 중 먼저 반영된 쪽이 있음)이면 아무것도 하지 않는다
 		if (!order.markPaid()) {
@@ -94,7 +78,7 @@ public class PaymentTxService {
 		stockService.deduct(orderQueryService.findQuantityByOptionId(order.getId()));
 	}
 
-	// 토스가 실패를 알려 주면 재고 복원 + 결제 실패(PAYMENT_FAILED) + 실패 이유 기록. 반영 후 주문 상태를 돌려준다
+	// PG가 실패를 알려 주면 재고 복원 + 결제 실패(PAYMENT_FAILED) + 실패 이유 기록. 반영 후 주문 상태를 돌려준다
 	// 이미 처리된 주문이면 먼저 반영한 쪽의 실패 이유를 그대로 둔다
 	@Transactional
 	public OrderStatus applyPaymentFailure(String orderNumber, FailureReason reason) {

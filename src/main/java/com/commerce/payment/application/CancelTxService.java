@@ -10,14 +10,14 @@ import com.commerce.order.domain.Orders;
 import com.commerce.order.domain.OrderRepository;
 import com.commerce.order.application.OrderQueryService;
 import com.commerce.payment.domain.Payment;
-import com.commerce.payment.infra.PaymentRepository;
+import com.commerce.payment.domain.PaymentRepository;
 import com.commerce.product.application.StockService;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * 취소 결과를 DB에 반영하는 트랜잭션. 취소 시작, 취소 완료 반영, 토스 취소 실패 시 되돌리기를 맡는다.
+ * 취소 결과를 DB에 반영하는 트랜잭션. 취소 시작, 취소 완료 반영, PG 취소 실패 시 되돌리기를 맡는다.
  * 모두 주문을 잠그고 처리한다.
  */
 @Service
@@ -60,7 +60,7 @@ public class CancelTxService {
 		return order.getOrderStatus();
 	}
 
-	// 토스 취소 실패 시 상태 복원
+	// PG 취소 실패 시 상태 복원
 	@Transactional
 	public void revertCancelRequest(Long orderId) {
 		Orders order = orderRepository.findByIdWithLock(orderId)

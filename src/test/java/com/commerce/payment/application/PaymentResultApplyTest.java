@@ -3,6 +3,7 @@ package com.commerce.payment.application;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -35,8 +36,9 @@ import com.commerce.order.infra.JpaOrderProductRepository;
 import com.commerce.order.infra.JpaOrderRepository;
 import com.commerce.order.application.OrderCommandService;
 import com.commerce.payment.domain.Payment;
-import com.commerce.payment.infra.TossPaymentResponse;
-import com.commerce.payment.infra.PaymentRepository;
+import com.commerce.payment.application.PgPayment;
+import com.commerce.payment.domain.PaymentType;
+import com.commerce.payment.infra.JpaPaymentRepository;
 import com.commerce.product.domain.Product;
 import com.commerce.product.domain.ProductOption;
 import com.commerce.product.infra.JpaProductOptionRepository;
@@ -67,7 +69,7 @@ class PaymentResultApplyTest {
 	@Autowired CartService cartService;
 	@Autowired ObjectMapper objectMapper;
 	@Autowired JdbcTemplate jdbcTemplate;
-	@Autowired PaymentRepository paymentRepository;
+	@Autowired JpaPaymentRepository paymentRepository;
 
 	@MockitoBean SecurityUtil securityUtil;
 
@@ -227,12 +229,12 @@ class PaymentResultApplyTest {
 		// 성공 반영이 주문 상태를 확인한 뒤(토스 응답의 결제 수단을 읽는 시점) 멈추게 한다
 		CountDownLatch successPaused = new CountDownLatch(1);
 		CountDownLatch resumeSuccess = new CountDownLatch(1);
-		TossPaymentResponse tossResponse = spy(tossDone());
+		PgPayment tossResponse = spy(tossDone());
 		doAnswer(invocation -> {
 			successPaused.countDown();
 			resumeSuccess.await(5, TimeUnit.SECONDS);
 			return invocation.callRealMethod();
-		}).when(tossResponse).method();
+		}).when(tossResponse).paymentType();
 
 		// when
 		ExecutorService pool = Executors.newFixedThreadPool(2);
@@ -276,10 +278,8 @@ class PaymentResultApplyTest {
 		return dto;
 	}
 
-	private TossPaymentResponse tossDone() throws Exception {
-		return objectMapper.readValue("""
-			{ "status": "DONE", "method": "카드", "approvedAt": "2026-01-03T01:23:45+09:00" }
-			""", TossPaymentResponse.class);
+	private PgPayment tossDone() {
+		return new PgPayment(PgStatus.APPROVED, "DONE", PaymentType.CARD, LocalDateTime.of(2026, 1, 3, 1, 23, 45), null);
 	}
 
 	private int stock() {

@@ -17,29 +17,28 @@ import com.commerce.order.domain.Orders;
 import com.commerce.order.domain.OrderRepository;
 import com.commerce.payment.domain.Payment;
 import com.commerce.payment.application.dto.PayConfirmDTO;
-import com.commerce.payment.infra.TossApiException;
-import com.commerce.payment.infra.PaymentRepository;
+import com.commerce.payment.domain.PaymentRepository;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * 결제 보정 스케줄러. 토스 응답을 몰라 결과가 정해지지 않은 주문을 같은 멱등키(주문번호)로 다시 요청해 끝낸다.
+ * 결제 보정 스케줄러. PG 응답을 몰라 결과가 정해지지 않은 주문을 같은 멱등키(주문번호)로 다시 요청해 끝낸다.
  * <ul>
  *   <li>승인 보정: PAYMENT_PENDING 주문의 승인을 다시 요청한다. 이미 승인된 주문은 같은 응답을 받고,
- *       승인 요청이 토스에 도착하지 않았던 주문은 여기서 승인된다
+ *       승인 요청이 PG에 도착하지 않았던 주문은 여기서 승인된다
  *   <li>취소 보정: CANCEL_REQUESTED(취소 처리 중) 주문의 취소를 다시 요청한다. 사용자가 이미 취소하기로 했으므로 조회하지 않고 다시 요청한다.
- *       토스가 거절하면 PAID로 되돌리고 에러 로그만 남긴다(사용자에게 알리지 않는다)
+ *       PG가 거절하면 PAID로 되돌리고 에러 로그만 남긴다(사용자에게 알리지 않는다)
  * </ul>
- * 토스는 같은 멱등키의 요청을 한 번만 처리한다. 사용자 요청과 같은 주문을 동시에 처리해도 결과 반영은 주문 락 안에서
+ * PG는 같은 멱등키의 요청을 한 번만 처리한다. 사용자 요청과 같은 주문을 동시에 처리해도 결과 반영은 주문 락 안에서
  * 결과가 아직 정해지지 않았을 때만 일어나므로 한 번만 반영된다.
  *
  * <p>두 보정은 @Scheduled를 따로 두어 각자 실행하고(한쪽의 예상 밖 오류가 다른 쪽을 막지 않는다), 아래 기준과 반복 처리는 같이 쓴다.
  * 기본 스케줄러 스레드가 1개라 동시에 돌지는 않는다.
  * 그 상태가 된 시각은 updated_at, 차례는 last_recovery_at(처리하지 않은 주문 → 처리한 지 오래된 주문)으로 정한다.
- * 시간으로 자동 취소·복원하지 않는다. 토스가 결과를 알려 줄 때만 주문을 바꾼다.
+ * 시간으로 자동 취소·복원하지 않는다. PG가 결과를 알려 줄 때만 주문을 바꾼다.
  * <ul>
- *   <li>토스와 통신하지 못한 주문(네트워크 오류·5xx)이 3건 연속이면 그 실행을 멈춘다. 장애 중인 토스에 요청을 계속 보내지 않는다
+ *   <li>PG와 통신하지 못한 주문(네트워크 오류·5xx)이 3건 연속이면 그 실행을 멈춘다. 장애 중인 PG에 요청을 계속 보내지 않는다
  *   <li>결과를 30분 넘게 모르면 에러 로그
  *   <li>24시간이 넘으면 자동 처리에서 빼고 에러 로그. 멱등키 유효 기간(15일)보다 짧게 잡았다. 사람이 확인해야 한다
  * </ul>
@@ -78,15 +77,15 @@ public class PaymentRecoveryScheduler {
 	private Attempt retryApproval(Orders order, Payment payment) {
 		PayConfirmDTO req = new PayConfirmDTO(payment.getPaymentKey(), order.getOrderNumber(), payment.getAmount());
 		ApprovalResult result = paymentApprovalService.approve(req, RECOVERY_MAX_RETRIES);
-		return new Attempt(result.status(), result.tossUnreachable());
+		return new Attempt(result.status(), result.pgUnreachable());
 	}
 
 	private Attempt retryCancel(Orders order, Payment payment) {
 		try {
 			CancelResult result = paymentCancelService.cancel(order, payment.getPaymentKey(), RECOVERY_MAX_RETRIES);
-			return new Attempt(result.status(), result.tossUnreachable());
-		} catch (TossApiException e) {
-			// 토스가 거절해 PAID로 되돌렸다. 에러 로그는 PaymentCancelService가 남긴다
+			return new Attempt(result.status(), result.pgUnreachable());
+		} catch (PgApiException e) {
+			// PG가 거절해 PAID로 되돌렸다. 에러 로그는 PaymentCancelService가 남긴다
 			return new Attempt(OrderStatus.PAID, false);
 		}
 	}
@@ -112,14 +111,14 @@ public class PaymentRecoveryScheduler {
 			consecutiveUnreachable = unreachable ? consecutiveUnreachable + 1 : 0;
 			if (consecutiveUnreachable >= MAX_CONSECUTIVE_UNREACHABLE) {
 				// 처리하지 못한 주문은 last_recovery_at이 그대로라 다음 실행에서 먼저 처리된다
-				log.warn("토스 연결 실패 {}번 연속, 이번 {} 보정 중단: 남은 {}건은 다음 실행에서 처리",
+				log.warn("PG 연결 실패 {}번 연속, 이번 {} 보정 중단: 남은 {}건은 다음 실행에서 처리",
 					consecutiveUnreachable, target.label, orders.size() - i - 1);
 				return;
 			}
 		}
 	}
 
-	// 토스와 통신하지 못했으면 true
+	// PG와 통신하지 못했으면 true
 	private boolean recover(Target target, Retry retry, Orders order, Payment payment, LocalDateTime now) {
 		LocalDateTime previousRecoveryAt = order.getLastRecoveryAt();
 		try {
@@ -134,7 +133,7 @@ public class PaymentRecoveryScheduler {
 			if (attempt.status() == target.status) {
 				reportLongUnknown(target, order, previousRecoveryAt, now);
 			}
-			return attempt.tossUnreachable();
+			return attempt.pgUnreachable();
 		} catch (Exception e) {
 			// 한 주문의 실패로 나머지 주문의 보정이 멈추지 않게 한다. 주문은 그대로 남아 다음 실행에서 다시 처리된다
 			log.error("{} 보정 실패: orderNumber={}", target.label, order.getOrderNumber(), e);
@@ -190,7 +189,7 @@ public class PaymentRecoveryScheduler {
 		Attempt attempt(Orders order, Payment payment);
 	}
 
-	// 반영 후 주문 상태, 토스와 통신하지 못했는지
-	private record Attempt(OrderStatus status, boolean tossUnreachable) {
+	// 반영 후 주문 상태, PG와 통신하지 못했는지
+	private record Attempt(OrderStatus status, boolean pgUnreachable) {
 	}
 }

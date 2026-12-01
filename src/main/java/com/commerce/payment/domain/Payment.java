@@ -20,8 +20,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 /**
- * 주문 하나의 토스 결제. 결제 확정을 시작할 때(READY → PAYMENT_PENDING) 만들어진다.
- * 결제를 시도하지 않은 주문에는 없다. 주문 상태는 Orders가 갖고, 이 엔티티는 토스에서 받은 사실만 갖는다.
+ * 주문 하나의 PG 결제. 결제 확정을 시작할 때(READY → PAYMENT_PENDING) 만들어진다.
+ * 결제를 시도하지 않은 주문에는 없다. 주문 상태는 Orders가 갖고, 이 엔티티는 PG에서 받은 사실만 갖는다.
  * 바꿀 때는 주문 행 락을 잡은 트랜잭션 안에서만 바꾼다.
  */
 @Entity
@@ -51,11 +51,11 @@ public class Payment extends BaseUpdatableEntity {
 	@Enumerated(EnumType.STRING)
 	private PaymentType paymentType;
 
-	// 토스 결제 승인 시각. 승인되면 채운다
+	// PG 결제 승인 시각. 승인되면 채운다
 	private LocalDateTime approvedAt;
 
 	// 결제 실패 이유. 주문이 결제 실패(PAYMENT_FAILED)가 될 때만 채운다
-	// 코드: 토스 에러 코드 또는 조회 상태(ABORTED 등). 사용자에게는 보여주지 않는다
+	// 코드: PG 에러 코드 또는 조회 상태(ABORTED 등). 사용자에게는 보여주지 않는다
 	private String failureCode;
 
 	// 사용자에게 보여줄 문장

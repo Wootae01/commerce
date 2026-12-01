@@ -17,7 +17,7 @@ controller/service/repository로만 나누던 때는 서비스가 JPA·JDBC·토
 - Row는 저장소가 주고받는 쿼리 모양이다. 위치는 그 타입이 나오는 인터페이스를 따른다. 조회 결과는 `application/row`, batch INSERT·UPDATE 입력은 `domain/row`.
 - 엔티티는 JPA 어노테이션을 단 채 domain에 둔다. 매핑 전용 클래스를 따로 두는 비용이 얻는 것보다 크다.
 
-**외부 기술**: 토스는 application의 `PaymentGateway`, 캐시는 Redis를 모르는 인터페이스로 두고 구현은 infra에 둔다(#79, #80).
+**외부 기술**: 토스는 application의 `PaymentGateway`, 캐시는 Redis를 모르는 인터페이스로 두고 구현은 infra에 둔다(#79, #80). PG 응답의 해석(결제 상태, 오류 응답 분류, 결제 수단, 승인 시각)은 infra(`TossPaymentClient`)가 하고, application은 우리 분류(`PgStatus`, `PgApiException.Kind`)로만 분기한다. 같은 오류 응답도 승인·취소에서 분류가 다를 수 있어 분류는 요청 종류별로 한다. PG를 바꾸면 infra만 새로 쓴다.
 
 **DTO**: 서비스 파라미터·반환에 나오면 `application/dto`, 컨트롤러만 쓰면 `presentation/dto`. Mapper는 쓰는 쪽을 따른다. 하위 패키지는 `dto/`·`row/`만 둔다.
 

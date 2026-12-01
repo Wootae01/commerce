@@ -31,7 +31,7 @@ import com.commerce.order.application.OrderCommandService;
 import com.commerce.order.application.OrderQueryService;
 import com.commerce.payment.application.dto.PayConfirmDTO;
 import com.commerce.payment.infra.TossPaymentClient;
-import com.commerce.payment.infra.PaymentRepository;
+import com.commerce.payment.infra.JpaPaymentRepository;
 import com.commerce.product.domain.Product;
 import com.commerce.product.domain.ProductOption;
 import com.commerce.product.infra.JpaProductOptionRepository;
@@ -70,7 +70,7 @@ public abstract class PaymentIntegrationTestSupport {
 	@Autowired protected CartRepository cartRepository;
 	@Autowired protected CartProductRepository cartProductRepository;
 	@Autowired protected JdbcTemplate jdbcTemplate;
-	@Autowired protected PaymentRepository paymentRepository;
+	@Autowired protected JpaPaymentRepository paymentRepository;
 
 	@MockitoBean protected SecurityUtil securityUtil;
 	// 재고 차감(updateOptionStock)을 가로채거나 호출 횟수를 본다. Spring Data 프록시가 아니라 진짜 메서드가 있는 fragment 구현을 spy한다
