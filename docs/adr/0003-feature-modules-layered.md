@@ -7,7 +7,7 @@ controller/service/repository로만 나누던 때는 서비스가 JPA·JDBC·토
 **모듈 안**: `presentation → application → domain ← infra`. infra는 domain(또는 application)의 인터페이스를 구현한다.
 
 **모듈 사이**
-- 다른 모듈은 `application`·`domain`까지만 참조한다. `presentation`·`infra`는 참조하지 않는다.
+- 다른 모듈은 `application`·`domain`까지만 참조한다. `presentation`·`infra`는 참조하지 않는다. 단, 공통 API 응답 형식(`GeneralResponse`·`ErrorResponse`·`PageResponse`)은 `global.presentation`에 있고 모든 모듈의 presentation이 쓴다.
 - 순환은 금지한다. 방향은 `payment → order → cart → product`, `order·cart → user`, `auth → user·admin`, `admin → product`(상품 캐시 비우기)이다.
 - 컨트롤러는 현재 사용자를 user의 `CurrentUserService`로 찾는다. username만 필요하면(감사 필드, soft delete) global의 `CurrentUsername`을 쓴다. `CurrentUsername`은 auth의 로그인 객체를 모르고, 로그인 객체가 global의 `LoginPrincipal`을 구현한다(#81). auth가 로그인할 때 사용자를 만드니 user가 auth를 알면 순환이다.
 - 거꾸로 알아야 할 때는 **필요한 쪽의 application에 인터페이스를 두고, 정보를 가진 쪽이 구현한다.** 예: 주문 상세가 결제 수단을 보여 줘야 하지만 order는 payment를 모르므로, `order.application.PaymentInfoReader`를 payment의 `PaymentInfoReaderImpl`이 구현한다(#76).
@@ -40,4 +40,5 @@ controller/service/repository로만 나누던 때는 서비스가 JPA·JDBC·토
   - payment가 구현하면 시각을 두 번 적지 않아도 되지만, 결제 모듈이 상품 검색을 구현하게 된다.
   - 주문 생성 시각으로 따지면 컬럼이 필요 없지만, "결제 완료가 언제였나"와 기준이 달라진다.
   - 결제 승인 때 상품별 판매 집계를 따로 쌓으면 product가 주문을 전혀 모르게 되지만, 취소 반영·날짜별 집계·기존 데이터 채우기까지 일이 커서 성능이나 분리가 필요할 때 다시 본다.
-- **규칙은 ArchUnit 테스트로 막는다(#82).** 위 예외가 정리된 뒤에 넣는다.
+- **규칙은 ArchUnit 테스트로 막는다(#82).** `src/test/java/com/commerce/architecture/ArchitectureTest.java`에 규칙 네 개가 있다. 계층 방향(`layers`), 다른 모듈은 application·domain까지(`otherModulesOnlyThroughApplicationOrDomain`), 모듈 순환 금지(`noModuleCycles`), presentation·application·domain에서 JPA 저장소·JDBC·Redis·HTTP 클라이언트·`EntityManager` 금지(`noInfraTechOutsideInfra`)다. config 계층(`auth.config`, `global.config`)은 조립하는 곳이라 모든 계층을 볼 수 있고, 아무도 config를 보지 않는다.
+  - JPQL 문자열 안의 엔티티 이름(예: 다른 모듈 엔티티 조인)은 import가 아니라 잡지 못한다. 쿼리를 리뷰할 때 본다.
