@@ -15,12 +15,16 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
-import static com.commerce.common.support.ProductCachePolicy.*;
-
 @Slf4j
 @RequiredArgsConstructor
 @Component
 public class CacheTemplate {
+
+    private static final int MAX_RETRY = 40;
+    private static final long RETRY_DELAY_MS = 15;
+    private static final long RETRY_JITTER_MS = 15;
+    // 빈 결과는 짧게 캐시해 없는 데이터 조회가 계속 DB로 가지 않게 한다(cache penetration 방지)
+    private static final Duration NULL_TTL = Duration.ofMinutes(2);
 
     private final RedisCacheClient redisCacheClient;
     private final RedisDistributedLockProvider distributedLockProvider;
