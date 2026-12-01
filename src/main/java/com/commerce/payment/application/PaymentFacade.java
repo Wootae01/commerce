@@ -8,7 +8,7 @@ import com.commerce.order.domain.Orders;
 import com.commerce.order.application.OrderQueryService;
 import com.commerce.payment.domain.Payment;
 import com.commerce.payment.application.dto.CancelResponseDTO;
-import com.commerce.payment.infra.PaymentRepository;
+import com.commerce.payment.domain.PaymentRepository;
 import com.commerce.payment.application.dto.PayConfirmDTO;
 import com.commerce.payment.application.dto.PaySuccessDTO;
 import lombok.RequiredArgsConstructor;

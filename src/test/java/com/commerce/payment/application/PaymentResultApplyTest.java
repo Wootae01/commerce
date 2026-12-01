@@ -36,7 +36,7 @@ import com.commerce.order.infra.JpaOrderRepository;
 import com.commerce.order.application.OrderCommandService;
 import com.commerce.payment.domain.Payment;
 import com.commerce.payment.infra.TossPaymentResponse;
-import com.commerce.payment.infra.PaymentRepository;
+import com.commerce.payment.infra.JpaPaymentRepository;
 import com.commerce.product.domain.Product;
 import com.commerce.product.domain.ProductOption;
 import com.commerce.product.infra.JpaProductOptionRepository;
@@ -67,7 +67,7 @@ class PaymentResultApplyTest {
 	@Autowired CartService cartService;
 	@Autowired ObjectMapper objectMapper;
 	@Autowired JdbcTemplate jdbcTemplate;
-	@Autowired PaymentRepository paymentRepository;
+	@Autowired JpaPaymentRepository paymentRepository;
 
 	@MockitoBean SecurityUtil securityUtil;
 

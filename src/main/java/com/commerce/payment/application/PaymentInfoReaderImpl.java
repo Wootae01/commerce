@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.commerce.order.application.PaymentInfoReader;
 import com.commerce.payment.domain.Payment;
 import com.commerce.payment.domain.PaymentType;
-import com.commerce.payment.infra.PaymentRepository;
+import com.commerce.payment.domain.PaymentRepository;
 
 import lombok.RequiredArgsConstructor;
 

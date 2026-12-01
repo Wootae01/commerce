@@ -18,7 +18,7 @@ import com.commerce.order.domain.OrderRepository;
 import com.commerce.payment.domain.Payment;
 import com.commerce.payment.application.dto.PayConfirmDTO;
 import com.commerce.payment.infra.TossApiException;
-import com.commerce.payment.infra.PaymentRepository;
+import com.commerce.payment.domain.PaymentRepository;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
