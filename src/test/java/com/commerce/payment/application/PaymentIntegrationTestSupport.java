@@ -34,9 +34,9 @@ import com.commerce.payment.infra.TossPaymentClient;
 import com.commerce.payment.infra.PaymentRepository;
 import com.commerce.product.domain.Product;
 import com.commerce.product.domain.ProductOption;
-import com.commerce.product.infra.ProductJdbcRepository;
-import com.commerce.product.infra.ProductOptionRepository;
-import com.commerce.product.infra.ProductRepository;
+import com.commerce.product.infra.JpaProductOptionRepository;
+import com.commerce.product.infra.ProductOptionStockUpdateImpl;
+import com.commerce.product.infra.JpaProductRepository;
 import com.commerce.user.domain.User;
 import com.commerce.user.infra.UserRepository;
 
@@ -64,8 +64,8 @@ public abstract class PaymentIntegrationTestSupport {
 	@Autowired protected OrderCommandService orderCommandService;
 	@Autowired protected JpaOrderRepository orderRepository;
 	@Autowired protected JpaOrderProductRepository orderProductRepository;
-	@Autowired protected ProductRepository productRepository;
-	@Autowired protected ProductOptionRepository productOptionRepository;
+	@Autowired protected JpaProductRepository productRepository;
+	@Autowired protected JpaProductOptionRepository productOptionRepository;
 	@Autowired protected UserRepository userRepository;
 	@Autowired protected CartRepository cartRepository;
 	@Autowired protected CartProductRepository cartProductRepository;
@@ -73,7 +73,8 @@ public abstract class PaymentIntegrationTestSupport {
 	@Autowired protected PaymentRepository paymentRepository;
 
 	@MockitoBean protected SecurityUtil securityUtil;
-	@MockitoSpyBean protected ProductJdbcRepository productJdbcRepository;
+	// 재고 차감(updateOptionStock)을 가로채거나 호출 횟수를 본다. Spring Data 프록시가 아니라 진짜 메서드가 있는 fragment 구현을 spy한다
+	@MockitoSpyBean protected ProductOptionStockUpdateImpl optionStockUpdate;
 	@MockitoSpyBean protected TossPaymentClient tossPaymentClient;
 
 	protected User user;

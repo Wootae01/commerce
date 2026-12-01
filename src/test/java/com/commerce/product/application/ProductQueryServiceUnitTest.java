@@ -18,8 +18,8 @@ import com.commerce.global.domain.GeneralResponseCode;
 import com.commerce.global.domain.ApiException;
 import com.commerce.product.domain.Product;
 import com.commerce.product.domain.ProductOption;
-import com.commerce.product.infra.ProductOptionRepository;
-import com.commerce.product.infra.ProductRepository;
+import com.commerce.product.domain.ProductOptionRepository;
+import com.commerce.product.domain.ProductRepository;
 
 @ExtendWith(MockitoExtension.class)
 class ProductQueryServiceUnitTest {

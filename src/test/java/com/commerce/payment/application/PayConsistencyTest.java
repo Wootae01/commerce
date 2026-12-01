@@ -84,7 +84,7 @@ class PayConsistencyTest extends PaymentIntegrationTestSupport {
 			arrived.countDown();
 			arrived.await(2, TimeUnit.SECONDS);
 			return invocation.callRealMethod();
-		}).when(productJdbcRepository).updateOptionStock(anyMap(), eq(false));
+		}).when(optionStockUpdate).updateOptionStock(anyMap(), eq(false));
 
 		// when
 		ExecutorService pool = Executors.newFixedThreadPool(2);
@@ -123,7 +123,7 @@ class PayConsistencyTest extends PaymentIntegrationTestSupport {
 		Mockito.verify(tossPaymentClient, times(1)).confirm(any()); // 토스 승인 요청 1번
 
 		// 재고 차감(updateOptionStock(..., false))은 1번만 실행돼야 한다
-		Mockito.verify(productJdbcRepository, times(1)).updateOptionStock(anyMap(), eq(false));
+		Mockito.verify(optionStockUpdate, times(1)).updateOptionStock(anyMap(), eq(false));
 	}
 
 	@Test
@@ -582,8 +582,8 @@ class PayConsistencyTest extends PaymentIntegrationTestSupport {
 		assertThat(after.getOrderStatus()).isEqualTo(OrderStatus.PAYMENT_FAILED);
 		assertThat(stock()).isEqualTo(INITIAL_STOCK);
 		Mockito.verify(tossPaymentClient, times(2)).confirm(any()); // 확정 요청 1번 + 스케줄러 1번
-		Mockito.verify(productJdbcRepository, times(1)).updateOptionStock(anyMap(), eq(false));
-		Mockito.verify(productJdbcRepository, times(1)).updateOptionStock(anyMap(), eq(true));
+		Mockito.verify(optionStockUpdate, times(1)).updateOptionStock(anyMap(), eq(false));
+		Mockito.verify(optionStockUpdate, times(1)).updateOptionStock(anyMap(), eq(true));
 	}
 
 	// 토스가 요청을 받은 뒤 응답 도중 연결이 끊기는 상황

@@ -6,7 +6,7 @@ import com.commerce.order.domain.OrderStatus;
 import com.commerce.product.domain.ProductSortType;
 import com.commerce.global.domain.ApiException;
 import com.commerce.global.domain.FileStorage;
-import com.commerce.global.infra.CacheTemplate;
+import com.commerce.global.domain.CacheTemplate;
 import com.commerce.order.application.OrderQueryRepository;
 import com.commerce.product.domain.Product;
 import com.commerce.product.domain.ProductOption;
@@ -14,8 +14,8 @@ import com.commerce.product.application.row.ProductHomeDTO;
 import com.commerce.product.application.row.ProductMainImageRow;
 import com.commerce.product.application.dto.ProductSearchRequest;
 import com.commerce.product.application.row.ProductSoldRow;
-import com.commerce.product.infra.ProductOptionRepository;
-import com.commerce.product.infra.ProductRepository;
+import com.commerce.product.domain.ProductOptionRepository;
+import com.commerce.product.domain.ProductRepository;
 import com.fasterxml.jackson.core.type.TypeReference;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -41,6 +41,7 @@ import static com.commerce.product.application.ProductCachePolicy.*;
 public class ProductQueryService {
 
     private final ProductRepository productRepository;
+    private final ProductQueryRepository productQueryRepository;
     private final OrderQueryRepository orderQueryRepository;
     private final ProductOptionRepository productOptionRepository;
 
@@ -61,7 +62,7 @@ public class ProductQueryService {
         List<ProductHomeDTO> dtoList = cacheTemplate.execute(
                 FEATURED_KEY, FEATURED_LOCK_KEY, FEATURED_LOCK_TTL_MS, FEATURED_TTL,
                 new TypeReference<List<ProductHomeDTO>>() {},
-                productRepository::findHomeProductsByFeatured);
+                productQueryRepository::findHomeProductsByFeatured);
 
 
         // 이미지 url 처리
@@ -105,7 +106,7 @@ public class ProductQueryService {
                         quantityMap.put(row.productId(), row.quantity());
                     }
                     // 홈화면 상품 조회 후 판매량 순 정렬
-                    return productRepository.findHomeProductsByIds(productIds).stream()
+                    return productQueryRepository.findHomeProductsByIds(productIds).stream()
                             .sorted(Comparator.<ProductHomeDTO>comparingLong(
                                     dto -> quantityMap.getOrDefault(dto.getId(), 0L)
                             ).reversed())
@@ -130,7 +131,7 @@ public class ProductQueryService {
         if (request.getSortType() == ProductSortType.BEST_SELLING) {
             List<OrderStatus> statuses = List.of(OrderStatus.PAID, OrderStatus.PREPARING,
                     OrderStatus.SHIPPING, OrderStatus.DELIVERED);
-            page = productRepository.searchProductBySales(
+            page = productQueryRepository.searchProductBySales(
                     keyword, minPrice, maxPrice, request.getSalesPeriod().getStartDate(),
                     statuses, pageable);
 
@@ -141,7 +142,7 @@ public class ProductQueryService {
                     pageable.getPageSize(),
                     request.getSortType().getSort()
             );
-            page = productRepository.searchProducts(keyword, minPrice, maxPrice, sortedPageable);
+            page = productQueryRepository.searchProducts(keyword, minPrice, maxPrice, sortedPageable);
 
         }
         // 이미지 url 처리
@@ -170,7 +171,7 @@ public class ProductQueryService {
 
     // 관리자 상품 목록
     public Page<AdminProductListDTO> findAdminProductListDTO(Pageable pageable) {
-        Page<AdminProductListDTO> page = productRepository.findAdminProductListDTO(pageable);
+        Page<AdminProductListDTO> page = productQueryRepository.findAdminProductListDTO(pageable);
         List<AdminProductListDTO> content = page.getContent();
 
         // 이미지 url 변경. s3, 로컬에 맞게
@@ -212,7 +213,7 @@ public class ProductQueryService {
      * @return 상품 id → 대표 이미지 URL
      */
     public Map<Long, String> findMainImageUrls(List<Long> productIds) {
-        List<ProductMainImageRow> mainImages = productRepository.findMainImages(productIds);
+        List<ProductMainImageRow> mainImages = productQueryRepository.findMainImages(productIds);
 
         return mainImages.stream()
                 .collect(Collectors.toMap(

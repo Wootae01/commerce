@@ -141,7 +141,7 @@ class CancelConsistencyTest extends PaymentIntegrationTestSupport {
 				resumeFirst.await(5, TimeUnit.SECONDS);
 			}
 			return invocation.callRealMethod();
-		}).when(productJdbcRepository).updateOptionStock(anyMap(), eq(true));
+		}).when(optionStockUpdate).updateOptionStock(anyMap(), eq(true));
 
 		// when
 		ExecutorService pool = Executors.newFixedThreadPool(2);
@@ -162,7 +162,7 @@ class CancelConsistencyTest extends PaymentIntegrationTestSupport {
 		assertThat(firstResult).isEqualTo(OrderStatus.CANCELED);
 		assertThat(secondResult).as("나중 반영도 실패하지 않는다").isEqualTo(OrderStatus.CANCELED);
 		assertThat(stock()).as("재고 복원 1번").isEqualTo(INITIAL_STOCK);
-		Mockito.verify(productJdbcRepository, times(1)).updateOptionStock(anyMap(), eq(true));
+		Mockito.verify(optionStockUpdate, times(1)).updateOptionStock(anyMap(), eq(true));
 	}
 
 	@Test

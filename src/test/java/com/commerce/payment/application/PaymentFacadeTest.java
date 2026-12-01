@@ -41,8 +41,8 @@ import com.commerce.cart.infra.CartProductRepository;
 import com.commerce.cart.infra.CartRepository;
 import com.commerce.order.infra.JpaOrderProductRepository;
 import com.commerce.order.infra.JpaOrderRepository;
-import com.commerce.product.infra.ProductRepository;
-import com.commerce.product.infra.ProductOptionRepository;
+import com.commerce.product.infra.JpaProductRepository;
+import com.commerce.product.infra.JpaProductOptionRepository;
 import com.commerce.user.infra.UserRepository;
 import com.commerce.auth.application.SecurityUtil;
 import com.commerce.order.application.OrderCommandService;
@@ -71,8 +71,8 @@ class PaymentFacadeTest {
 	@Autowired
 	private JpaOrderProductRepository orderProductRepository;
 
-	@Autowired ProductRepository productRepository;
-	@Autowired ProductOptionRepository productOptionRepository;
+	@Autowired JpaProductRepository productRepository;
+	@Autowired JpaProductOptionRepository productOptionRepository;
 	@Autowired PaymentRepository paymentRepository;
 
 	@MockitoBean SecurityUtil securityUtil;
