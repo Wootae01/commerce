@@ -16,7 +16,6 @@ public enum GeneralResponseCode implements ApiResponseCode {
 
 	// User
 	USER_NOT_FOUND(HttpStatus.NOT_FOUND, "등록된 사용자가 아닙니다."),
-	ADMIN_NOT_FOUND(HttpStatus.NOT_FOUND, "해당 관리자를 찾을 수 없습니다."),
 
 	// Cart
 	CART_ITEM_NOT_FOUND(HttpStatus.NOT_FOUND, "장바구니에 해당 상품이 없습니다."),

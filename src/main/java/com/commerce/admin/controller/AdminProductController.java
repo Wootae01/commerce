@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 
-import com.commerce.admin.domain.Admin;
 import com.commerce.product.domain.Product;
 import com.commerce.product.domain.ProductOption;
 import com.commerce.admin.dto.AdminProductListDTO;
@@ -28,7 +27,6 @@ import com.commerce.product.dto.ProductResponseDTO;
 import com.commerce.product.dto.ProductMapper;
 import com.commerce.product.service.ProductCommandService;
 import com.commerce.product.service.ProductQueryService;
-import com.commerce.common.util.SecurityUtil;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -43,7 +41,6 @@ public class AdminProductController {
 	private final ProductQueryService productQueryService;
 	private final ProductCommandService productCommandService;
 	private final ProductMapper productMapper;
-	private final SecurityUtil securityUtil;
 
 	@GetMapping
 	public String productManagement(@RequestParam(defaultValue = "0") int page, Model model) {
@@ -74,8 +71,7 @@ public class AdminProductController {
 		}
 		log.debug("POST /admin/products/new productDTO={}, mainImage={}, images={}", productDTO, mainFile, files);
 
-		Admin admin = securityUtil.getCurrentAdmin();
-		Product product = new Product(admin, productDTO.getPrice(), productDTO.getName(), productDTO.getDescription());
+		Product product = new Product(productDTO.getPrice(), productDTO.getName(), productDTO.getDescription());
 
 		// 이름을 비워둔 옵션 입력란은 등록하지 않는다.
 		if (productDTO.getProductOptionDTOList() != null) {
