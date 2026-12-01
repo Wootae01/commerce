@@ -10,9 +10,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
-import com.commerce.common.code.GeneralResponseCode;
-import com.commerce.common.enums.OrderStatus;
-import com.commerce.common.exception.ApiException;
+import com.commerce.global.domain.GeneralResponseCode;
+import com.commerce.global.domain.ApiException;
 
 class OrdersTest {
 

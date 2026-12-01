@@ -19,8 +19,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
-import com.commerce.auth.LoginReturnTo;
-import com.commerce.auth.LoginSuccessHandler;
+import com.commerce.auth.presentation.LoginReturnTo;
+import com.commerce.auth.presentation.LoginSuccessHandler;
 import com.commerce.config.IntegrationTest;
 
 /**

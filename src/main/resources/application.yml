@@ -20,7 +20,7 @@ spring:
         format_sql: true
         show_sql: true
         session_factory:
-          statement_inspector: com.commerce.common.interceptor.QueryCountStatementInterceptor
+          statement_inspector: com.commerce.global.infra.QueryCountStatementInterceptor
 
   lifecycle:
     timeout-per-shutdown-phase: 30s

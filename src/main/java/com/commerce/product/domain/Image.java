@@ -1,7 +1,7 @@
 package com.commerce.product.domain;
 
-import com.commerce.common.domain.BaseSoftDeletableEntity;
-import com.commerce.common.storage.UploadFile;
+import com.commerce.global.domain.BaseSoftDeletableEntity;
+import com.commerce.global.domain.UploadFile;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

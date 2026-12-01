@@ -3,7 +3,7 @@ package com.commerce.product.domain;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.commerce.common.domain.BaseSoftDeletableEntity;
+import com.commerce.global.domain.BaseSoftDeletableEntity;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

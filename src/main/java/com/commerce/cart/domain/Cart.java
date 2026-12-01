@@ -3,7 +3,7 @@ package com.commerce.cart.domain;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.commerce.common.domain.BaseUpdatableEntity;
+import com.commerce.global.domain.BaseUpdatableEntity;
 import com.commerce.user.domain.User;
 import jakarta.persistence.*;
 import lombok.Getter;

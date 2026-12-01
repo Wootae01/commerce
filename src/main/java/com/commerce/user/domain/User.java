@@ -1,7 +1,7 @@
 package com.commerce.user.domain;
 
-import com.commerce.common.domain.BaseUpdatableEntity;
-import com.commerce.common.enums.RoleType;
+import com.commerce.global.domain.BaseUpdatableEntity;
+import com.commerce.global.domain.RoleType;
 import jakarta.persistence.*;
 import lombok.*;
 import org.springframework.context.annotation.Primary;

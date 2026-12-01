@@ -1,7 +1,7 @@
 package com.commerce.admin.domain;
 
-import com.commerce.common.domain.BaseUpdatableEntity;
-import com.commerce.common.enums.RoleType;
+import com.commerce.global.domain.BaseUpdatableEntity;
+import com.commerce.global.domain.RoleType;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

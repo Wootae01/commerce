@@ -1,6 +1,6 @@
 package com.commerce.order.domain;
 
-import com.commerce.common.domain.BaseUpdatableEntity;
+import com.commerce.global.domain.BaseUpdatableEntity;
 import com.commerce.product.domain.Product;
 import com.commerce.product.domain.ProductOption;
 import jakarta.persistence.*;
