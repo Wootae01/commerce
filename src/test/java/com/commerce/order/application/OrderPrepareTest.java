@@ -5,6 +5,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import java.time.LocalDateTime;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -40,7 +41,8 @@ import com.commerce.order.application.dto.OrderCreateRequestDTO;
 import com.commerce.order.application.dto.OrderDetailResponseDTO;
 import com.commerce.order.application.dto.OrderItemDTO;
 import com.commerce.order.application.dto.OrderPriceDTO;
-import com.commerce.payment.infra.TossPaymentResponse;
+import com.commerce.payment.application.PgPayment;
+import com.commerce.payment.domain.PaymentType;
 import com.commerce.payment.application.PaymentTxService;
 import com.commerce.product.domain.Product;
 import com.commerce.product.domain.ProductOption;
@@ -143,9 +145,8 @@ class OrderPrepareTest extends PaymentIntegrationTestSupport {
 		paymentTxService.lockAndDeductStock(order.getOrderNumber(), "paymentKey");
 
 		// when
-		paymentTxService.applyPaymentSuccess(order.getOrderNumber(), objectMapper.readValue("""
-			{ "status": "DONE", "method": "카드", "approvedAt": "2026-01-03T01:23:45+09:00" }
-			""", TossPaymentResponse.class));
+		paymentTxService.applyPaymentSuccess(order.getOrderNumber(),
+			new PgPayment("DONE", PaymentType.CARD, LocalDateTime.of(2026, 1, 3, 1, 23, 45), null, null));
 
 		// then
 		User user = userRepository.findById(userId).orElseThrow();

@@ -28,22 +28,4 @@ public enum PaymentType {
     public static String textOf(PaymentType paymentType) {
         return paymentType == null ? UNKNOWN.getText() : paymentType.getText();
     }
-
-    public static PaymentType fromTossMethod(String method) {
-
-        if (method == null) return UNKNOWN;
-        String m = method.trim();
-
-        return switch (m) {
-            case "카드" -> CARD;
-            case "계좌이체" -> TRANSFER;
-            case "가상계좌" -> VIRTUAL_ACCOUNT;
-            case "간편결제" -> EASY_PAY;
-            case "휴대폰" -> MOBILE_PHONE;
-            case "문화상품권" -> CULTURE_GIFT_CERTIFICATE;
-            case "도서문화상품권" -> BOOK_GIFT_CERTIFICATE;
-            case "게임문화상품권" -> GAME_GIFT_CERTIFICATE;
-            default -> UNKNOWN;
-        };
-    }
 }

@@ -17,7 +17,6 @@ import com.commerce.order.domain.Orders;
 import com.commerce.order.domain.OrderRepository;
 import com.commerce.payment.domain.Payment;
 import com.commerce.payment.application.dto.PayConfirmDTO;
-import com.commerce.payment.infra.TossApiException;
 import com.commerce.payment.domain.PaymentRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -85,7 +84,7 @@ public class PaymentRecoveryScheduler {
 		try {
 			CancelResult result = paymentCancelService.cancel(order, payment.getPaymentKey(), RECOVERY_MAX_RETRIES);
 			return new Attempt(result.status(), result.tossUnreachable());
-		} catch (TossApiException e) {
+		} catch (PgApiException e) {
 			// 토스가 거절해 PAID로 되돌렸다. 에러 로그는 PaymentCancelService가 남긴다
 			return new Attempt(OrderStatus.PAID, false);
 		}

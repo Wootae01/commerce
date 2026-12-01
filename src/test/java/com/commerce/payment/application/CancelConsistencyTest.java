@@ -22,7 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import com.commerce.order.domain.OrderStatus;
 import com.commerce.order.domain.Orders;
 import com.commerce.payment.application.dto.CancelResponseDTO;
-import com.commerce.payment.infra.TossApiException;
+import com.commerce.payment.application.PgApiException;
 import com.github.tomakehurst.wiremock.http.Fault;
 import com.github.tomakehurst.wiremock.stubbing.Scenario;
 
@@ -116,7 +116,7 @@ class CancelConsistencyTest extends PaymentIntegrationTestSupport {
 
 		// when
 		assertThatThrownBy(() -> paymentFacade.cancel(order.getOrderNumber(), userId))
-			.isInstanceOf(TossApiException.class);
+			.isInstanceOf(PgApiException.class);
 
 		// then
 		assertThat(statusOf(order)).isEqualTo(OrderStatus.PAID);

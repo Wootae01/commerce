@@ -4,9 +4,6 @@ import org.springframework.stereotype.Service;
 
 import com.commerce.order.domain.OrderStatus;
 import com.commerce.order.domain.Orders;
-import com.commerce.payment.infra.TossApiException;
-import com.commerce.payment.infra.TossConnectionException;
-import com.commerce.payment.infra.TossPaymentClient;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,7 +30,7 @@ public class PaymentCancelService {
 	// 사용자에게 사유를 받지 않는다. 보정 스케줄러가 다시 요청할 때도 같은 본문을 보낸다
 	static final String CANCEL_REASON = "단순 변심";
 
-	private final TossPaymentClient tossPaymentClient;
+	private final PaymentGateway paymentGateway;
 	private final CancelTxService cancelTxService;
 
 	// CANCEL_REQUESTED 주문의 취소를 요청하고 반영한 뒤 주문 상태를 돌려준다
@@ -41,7 +38,7 @@ public class PaymentCancelService {
 	public CancelResult cancel(Orders order, String paymentKey, int maxRetries) {
 		try {
 			requestWithRetry(order, paymentKey, maxRetries);
-		} catch (TossApiException e) {
+		} catch (PgApiException e) {
 			if (isResultUnknown(e)) {
 				return keepCancelRequested(order, e);
 			}
@@ -65,25 +62,25 @@ public class PaymentCancelService {
 	}
 
 	// 취소 여부를 알 수 없는 오류 응답. 401·429·5xx와, 같은 키의 이전 요청을 토스가 처리 중(409)
-	// 승인용 TossApiException.isResultUnknown()은 쓰지 않는다. 승인에서만 결과 모름인 ALREADY_PROCESSED_PAYMENT(#34)가 들어 있다
-	private boolean isResultUnknown(TossApiException e) {
-		int status = e.getTossStatus().value();
+	// 승인용 PgApiException.isResultUnknown()은 쓰지 않는다. 승인에서만 결과 모름인 ALREADY_PROCESSED_PAYMENT(#34)가 들어 있다
+	private boolean isResultUnknown(PgApiException e) {
+		int status = e.getPgStatus().value();
 		return status == 401 || status == 429 || e.isServerError() || e.isIdempotentRequestProcessing();
 	}
 
 	// 토스와 통신하지 못함(네트워크 오류·타임아웃·5xx). 같은 키로 다시 요청할 수 있다
 	private boolean isTossUnreachable(Exception e) {
-		return e instanceof TossConnectionException
-			|| (e instanceof TossApiException tossError && tossError.isServerError());
+		return e instanceof PgConnectionException
+			|| (e instanceof PgApiException tossError && tossError.isServerError());
 	}
 
 	// 토스는 같은 멱등키의 취소를 한 번만 처리하고 같은 응답을 돌려주므로, 다시 요청해도 두 번 환불되지 않는다
 	private void requestWithRetry(Orders order, String paymentKey, int maxRetries) {
 		for (int retry = 0; ; retry++) {
 			try {
-				tossPaymentClient.cancel(paymentKey, order.getOrderNumber(), CANCEL_REASON);
+				paymentGateway.cancel(paymentKey, order.getOrderNumber(), CANCEL_REASON);
 				return;
-			} catch (TossConnectionException | TossApiException e) {
+			} catch (PgConnectionException | PgApiException e) {
 				if (!isTossUnreachable(e) || retry >= maxRetries) {
 					throw e;
 				}
