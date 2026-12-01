@@ -26,8 +26,9 @@ import com.commerce.product.domain.Product;
 import com.commerce.product.domain.ProductOption;
 import com.commerce.product.application.row.ProductHomeDTO;
 import com.commerce.product.application.row.ProductMainImageRow;
-import com.commerce.product.infra.ProductOptionRepository;
-import com.commerce.product.infra.ProductRepository;
+import com.commerce.product.infra.JpaProductOptionRepository;
+import com.commerce.product.application.ProductQueryRepository;
+import com.commerce.product.infra.JpaProductRepository;
 import com.commerce.user.domain.User;
 import com.commerce.user.infra.UserRepository;
 
@@ -40,9 +41,11 @@ class SoftDeleteTest {
 	@Autowired
 	private EntityManager em;
 	@Autowired
-	private ProductRepository productRepository;
+	private JpaProductRepository productRepository;
 	@Autowired
-	private ProductOptionRepository productOptionRepository;
+	private ProductQueryRepository productQueryRepository;
+	@Autowired
+	private JpaProductOptionRepository productOptionRepository;
 	@Autowired
 	private UserRepository userRepository;
 	@Autowired
@@ -95,11 +98,11 @@ class SoftDeleteTest {
 		em.clear();
 
 		// when
-		List<Long> homeIds = productRepository.findHomeProducts(PageRequest.of(0, 100)).getContent().stream()
+		List<Long> homeIds = productQueryRepository.findHomeProducts(PageRequest.of(0, 100)).getContent().stream()
 			.map(ProductHomeDTO::getId).toList();
-		List<Long> searchIds = productRepository.searchProducts("상품", null, null, PageRequest.of(0, 100))
+		List<Long> searchIds = productQueryRepository.searchProducts("상품", null, null, PageRequest.of(0, 100))
 			.getContent().stream().map(ProductHomeDTO::getId).toList();
-		List<ProductMainImageRow> mainImages = productRepository.findMainImages(List.of(deleted.getId()));
+		List<ProductMainImageRow> mainImages = productQueryRepository.findMainImages(List.of(deleted.getId()));
 
 		// then
 		assertThat(homeIds).contains(active.getId()).doesNotContain(deleted.getId());
@@ -122,7 +125,7 @@ class SoftDeleteTest {
 
 		// when
 		List<ProductOption> options = productOptionRepository.findByProductId(product.getId());
-		long adminStock = productRepository.findAdminProductListDTO(PageRequest.of(0, 100)).getContent().stream()
+		long adminStock = productQueryRepository.findAdminProductListDTO(PageRequest.of(0, 100)).getContent().stream()
 			.filter(dto -> dto.getId().equals(product.getId()))
 			.findFirst().orElseThrow()
 			.getStock();

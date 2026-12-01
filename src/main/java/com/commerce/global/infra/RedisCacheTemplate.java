@@ -1,5 +1,6 @@
 package com.commerce.global.infra;
 
+import com.commerce.global.domain.CacheTemplate;
 import com.fasterxml.jackson.core.type.TypeReference;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -13,10 +14,11 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
+// CacheTemplate의 Redis 구현. 캐시는 RedisCacheClient, 캐시 채우기 경쟁은 Redis 분산 락으로 막는다
 @Slf4j
 @RequiredArgsConstructor
 @Component
-public class CacheTemplate {
+public class RedisCacheTemplate implements CacheTemplate {
 
     private static final int MAX_RETRY = 40;
     private static final long RETRY_DELAY_MS = 15;
@@ -27,6 +29,7 @@ public class CacheTemplate {
     private final RedisCacheClient redisCacheClient;
     private final RedisDistributedLockProvider distributedLockProvider;
 
+    @Override
     public <T> List<T> execute(String cacheKey, String lockKey, long lockTtlMs,
                                Duration ttl, TypeReference<List<T>> typeRef,
                                Supplier<List<T>> loader) {
@@ -91,6 +94,7 @@ public class CacheTemplate {
         return result;
     }
 
+    @Override
     public void delete(String cacheKey) {
         redisCacheClient.delete(cacheKey);
     }

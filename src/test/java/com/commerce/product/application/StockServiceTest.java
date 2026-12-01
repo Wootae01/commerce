@@ -11,7 +11,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.commerce.product.infra.ProductJdbcRepository;
+import com.commerce.product.domain.ProductOptionRepository;
 
 @ExtendWith(MockitoExtension.class)
 class StockServiceTest {
@@ -20,14 +20,14 @@ class StockServiceTest {
 	private StockService stockService;
 
 	@Mock
-	private ProductJdbcRepository productJdbcRepository;
+	private ProductOptionRepository productOptionRepository;
 
 	@Test
 	@DisplayName("차감은 옵션별 수량만큼 재고를 줄인다")
 	void deduct() {
 		stockService.deduct(Map.of(10L, 2, 11L, 1));
 
-		verify(productJdbcRepository).updateOptionStock(Map.of(10L, 2, 11L, 1), false);
+		verify(productOptionRepository).updateOptionStock(Map.of(10L, 2, 11L, 1), false);
 	}
 
 	@Test
@@ -35,6 +35,6 @@ class StockServiceTest {
 	void restore() {
 		stockService.restore(Map.of(10L, 5));
 
-		verify(productJdbcRepository).updateOptionStock(Map.of(10L, 5), true);
+		verify(productOptionRepository).updateOptionStock(Map.of(10L, 5), true);
 	}
 }

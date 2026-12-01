@@ -23,7 +23,7 @@ import com.commerce.global.domain.ApiException;
 import com.commerce.global.domain.FileStorage;
 import com.commerce.product.domain.Product;
 import com.commerce.product.domain.ProductOption;
-import com.commerce.product.infra.ProductRepository;
+import com.commerce.product.domain.ProductRepository;
 
 @ExtendWith(MockitoExtension.class)
 class ProductCommandServiceUnitTest {
@@ -66,7 +66,9 @@ class ProductCommandServiceUnitTest {
 			assertThat(product.getDeletedBy()).isEqualTo("admin");
 			assertThat(m.isDeleted()).isTrue();
 			assertThat(l.isDeleted()).isTrue();
-			verify(productRepository, never()).delete(any());
+			// 물리 삭제는 domain 저장소에 없다. 조회 말고 저장소를 부르지 않는다
+			verify(productRepository).findById(PRODUCT_ID);
+			verifyNoMoreInteractions(productRepository);
 			verifyNoInteractions(fileStorage);
 		}
 

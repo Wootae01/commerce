@@ -3,7 +3,7 @@ package com.commerce.product.application;
 import com.commerce.config.IntegrationTest;
 import com.commerce.product.application.row.ProductHomeDTO;
 import com.commerce.order.application.OrderQueryRepository;
-import com.commerce.product.infra.ProductRepository;
+import com.commerce.product.application.ProductQueryRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -31,7 +31,7 @@ public class ProductQueryServiceTest {
     private RedisTemplate<String, String> redisTemplate;
 
     @MockitoSpyBean
-    private ProductRepository productRepository;
+    private ProductQueryRepository productQueryRepository;
 
     @MockitoBean
     private OrderQueryRepository orderQueryRepository;
@@ -68,7 +68,7 @@ public class ProductQueryServiceTest {
         fireLatch.countDown();
         doneLatch.await();
 
-        Mockito.verify(productRepository, Mockito.times(1))
+        Mockito.verify(productQueryRepository, Mockito.times(1))
                 .findHomeProductsByFeatured();
     }
 

@@ -5,15 +5,14 @@ import com.commerce.global.domain.GeneralResponseCode;
 import com.commerce.global.domain.ApiException;
 import com.commerce.global.domain.FileStorage;
 import com.commerce.global.domain.UploadFile;
-import com.commerce.global.infra.CacheTemplate;
+import com.commerce.global.domain.CacheTemplate;
 import com.commerce.auth.application.SecurityUtil;
 import com.commerce.product.domain.Image;
 import com.commerce.product.domain.Product;
 import com.commerce.product.domain.ProductOption;
 import com.commerce.product.domain.row.FeaturedItem;
 import com.commerce.product.application.dto.ProductResponseDTO;
-import com.commerce.product.infra.ProductJdbcRepository;
-import com.commerce.product.infra.ProductRepository;
+import com.commerce.product.domain.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -40,7 +39,6 @@ import static com.commerce.product.application.ProductCachePolicy.FEATURED_KEY;
 public class ProductCommandService {
 
     private final ProductRepository productRepository;
-    private final ProductJdbcRepository productJdbcRepository;
 
     private final CacheTemplate cacheTemplate;
 
@@ -52,7 +50,7 @@ public class ProductCommandService {
     // 홈에 보여줄 상품 업데이트 featured update
     @Transactional
     public void updateFeatured(List<FeaturedItem> items) {
-        productJdbcRepository.updateFeaturedBatch(items);
+        productRepository.updateFeaturedBatch(items);
         evictFeaturedCacheAfterCommit();
     }
 

@@ -6,7 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.commerce.product.infra.ProductJdbcRepository;
+import com.commerce.product.domain.ProductOptionRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -19,15 +19,15 @@ import lombok.RequiredArgsConstructor;
 @Transactional(propagation = Propagation.MANDATORY)
 public class StockService {
 
-	private final ProductJdbcRepository productJdbcRepository;
+	private final ProductOptionRepository productOptionRepository;
 
 	// @param quantityByOptionId 옵션 id → 수량
 	public void deduct(Map<Long, Integer> quantityByOptionId) {
-		productJdbcRepository.updateOptionStock(quantityByOptionId, false);
+		productOptionRepository.updateOptionStock(quantityByOptionId, false);
 	}
 
 	// @param quantityByOptionId 옵션 id → 수량
 	public void restore(Map<Long, Integer> quantityByOptionId) {
-		productJdbcRepository.updateOptionStock(quantityByOptionId, true);
+		productOptionRepository.updateOptionStock(quantityByOptionId, true);
 	}
 }

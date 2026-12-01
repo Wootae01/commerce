@@ -2,25 +2,24 @@ package com.commerce.product.infra;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
-import com.commerce.order.domain.OrderStatus;
-
-import com.commerce.product.application.row.AdminProductListDTO;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
-import com.commerce.product.domain.Product;
+import com.commerce.order.domain.OrderStatus;
+import com.commerce.product.application.ProductQueryRepository;
+import com.commerce.product.application.row.AdminProductListDTO;
 import com.commerce.product.application.row.ProductHomeDTO;
 import com.commerce.product.application.row.ProductMainImageRow;
+import com.commerce.product.domain.Product;
 
-public interface ProductRepository extends JpaRepository<Product, Long> {
+// application ProductQueryRepository의 구현. 저장소(JpaProductRepository)와 빈을 나눈다(#78과 같은 방식)
+public interface JpaProductQueryRepository extends Repository<Product, Long>, ProductQueryRepository {
 
-	// 주문 내역 이미지 조회용. 삭제된 상품도 지난 주문에서 보여야 하므로 거르지 않는다.
+	@Override
 	@Query("""
 	  select new com.commerce.product.application.row.ProductMainImageRow(p.id, mi.storeFileName)
 	  from Product p
@@ -29,6 +28,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 	""")
 	List<ProductMainImageRow> findMainImages(@Param("productIds") List<Long> productIds);
 
+	@Override
 	@Query(value = """
 			select new com.commerce.product.application.row.ProductHomeDTO(p.id, mi.storeFileName, p.name, p.price)
 			from Product p
@@ -40,6 +40,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 			""")
 	Page<ProductHomeDTO> findHomeProducts(Pageable pageable);
 
+	@Override
 	@Query("""
 			select new com.commerce.product.application.row.ProductHomeDTO(p.id, mi.storeFileName, p.name, p.price)
 			from Product p
@@ -48,8 +49,9 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 			and p.deletedAt is null
 			order by p.createdAt desc
 		""")
-	List<ProductHomeDTO> findHomeProductsByIds(List<Long> productIds);
+	List<ProductHomeDTO> findHomeProductsByIds(@Param("productIds") List<Long> productIds);
 
+	@Override
 	@Query("""
 			select new com.commerce.product.application.row.ProductHomeDTO(p.id, mi.storeFileName, p.name, p.price)
 			from Product p
@@ -60,6 +62,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 		""")
 	List<ProductHomeDTO> findHomeProductsByFeatured();
 
+	@Override
 	@Query(value = """
 				select new com.commerce.product.application.row.AdminProductListDTO(p.id, p.name, p.price, coalesce(sum(o.stock), 0), mi.storeFileName, p.createdAt, p.featured, p.featuredRank)
 				from Product p
@@ -70,24 +73,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 		""", countQuery = "select count(p) from Product p where p.deletedAt is null")
 	Page<AdminProductListDTO> findAdminProductListDTO(Pageable pageable);
 
-	@Query("""
-				select p from Product p
-				left join fetch p.mainImage
-				left join fetch p.images
-				where p.id = :productId
-				and p.deletedAt is null
-			""")
-	Optional<Product> findByIdWithImage(Long productId);
-
-	// 삭제된 옵션도 함께 가져온다. 판매 중인 옵션은 Product.getActiveOptions()로 거른다.
-	@Query("""
-				select p from Product p
-				left join fetch p.options
-				where p.id = :productId
-				and p.deletedAt is null
-			""")
-	Optional<Product> findByIdWithOptions(@Param("productId") Long productId);
-
+	@Override
 	@Query(value = """
 		select new com.commerce.product.application.row.ProductHomeDTO(p.id, mi.storeFileName, p.name, p.price, p.createdAt)
 		from Product p
@@ -103,8 +89,10 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 		and (:maxPrice is null or p.price <= :maxPrice)
 		and p.deletedAt is null
 """)
-	Page<ProductHomeDTO> searchProducts(String keyword, Integer minPrice, Integer maxPrice, Pageable pageable);
+	Page<ProductHomeDTO> searchProducts(@Param("keyword") String keyword, @Param("minPrice") Integer minPrice,
+		@Param("maxPrice") Integer maxPrice, Pageable pageable);
 
+	@Override
 	@Query(value = """
 	select new com.commerce.product.application.row.ProductHomeDTO(p.id, mi.storeFileName, p.name, p.price, p.createdAt)
 	from Product p
@@ -125,8 +113,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 			and (:maxPrice is null or p.price <= :maxPrice)
 			and p.deletedAt is null
 """)
-	Page<ProductHomeDTO> searchProductBySales(String keyword, Integer minPrice,
-											  Integer maxPrice, LocalDateTime since,
-											  List<OrderStatus> statuses,
-											  Pageable pageable);
+	Page<ProductHomeDTO> searchProductBySales(@Param("keyword") String keyword, @Param("minPrice") Integer minPrice,
+		@Param("maxPrice") Integer maxPrice, @Param("since") LocalDateTime since,
+		@Param("statuses") List<OrderStatus> statuses, Pageable pageable);
 }
