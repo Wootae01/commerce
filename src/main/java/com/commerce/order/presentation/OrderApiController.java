@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.commerce.global.domain.GeneralResponseCode;
 import com.commerce.global.presentation.dto.GeneralResponse;
 import com.commerce.global.presentation.dto.PageResponse;
-import com.commerce.auth.application.SecurityUtil;
+import com.commerce.user.application.CurrentUserService;
 import com.commerce.order.domain.Orders;
 import com.commerce.order.application.dto.OrderCheckoutResponse;
 import com.commerce.order.application.dto.OrderCreateRequestDTO;
@@ -41,12 +41,12 @@ public class OrderApiController {
 	private final OrderCommandService orderCommandService;
 	private final OrderCheckoutService orderCheckoutService;
 	private final OrderMapper orderMapper;
-	private final SecurityUtil securityUtil;
+	private final CurrentUserService currentUserService;
 
 	// 장바구니에서 선택한 상품으로 주문서 조회
 	@GetMapping("/checkout/cart")
 	public ResponseEntity<GeneralResponse<OrderCheckoutResponse>> checkoutFromCart() {
-		User user = securityUtil.getCurrentUser();
+		User user = currentUserService.getCurrentUser();
 		return GeneralResponse.toResponseEntity(GeneralResponseCode.OK, orderCheckoutService.getCartCheckout(user));
 	}
 
@@ -55,7 +55,7 @@ public class OrderApiController {
 	public ResponseEntity<GeneralResponse<OrderCheckoutResponse>> checkoutBuyNow(@RequestParam Long productId,
 		@RequestParam(required = false) Long optionId, @RequestParam @Min(1) int quantity) {
 
-		User user = securityUtil.getCurrentUser();
+		User user = currentUserService.getCurrentUser();
 		return GeneralResponse.toResponseEntity(GeneralResponseCode.OK,
 			orderCheckoutService.getBuyNowCheckout(user, productId, optionId, quantity));
 	}
@@ -65,7 +65,7 @@ public class OrderApiController {
 	public ResponseEntity<GeneralResponse<OrderPrepareResponseDTO>> createOrder(
 		@Valid @RequestBody OrderCreateRequestDTO request) {
 
-		User user = securityUtil.getCurrentUser();
+		User user = currentUserService.getCurrentUser();
 		Orders order = orderCommandService.prepareOrder(user, request);
 		return GeneralResponse.toResponseEntity(GeneralResponseCode.CREATED,
 			orderMapper.toOrderPrepareResponseDTO(order));
@@ -76,14 +76,14 @@ public class OrderApiController {
 		@RequestParam(defaultValue = "0") @Min(0) int page,
 		@RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
 
-		User user = securityUtil.getCurrentUser();
+		User user = currentUserService.getCurrentUser();
 		Page<OrderResponseDTO> result = orderQueryService.findOrderList(user, PageRequest.of(page, size));
 		return GeneralResponse.toResponseEntity(GeneralResponseCode.OK, PageResponse.from(result));
 	}
 
 	@GetMapping("/{orderNumber}")
 	public ResponseEntity<GeneralResponse<OrderDetailResponseDTO>> getOrder(@PathVariable String orderNumber) {
-		User user = securityUtil.getCurrentUser();
+		User user = currentUserService.getCurrentUser();
 		return GeneralResponse.toResponseEntity(GeneralResponseCode.OK,
 			orderQueryService.getMyOrderDetail(orderNumber, user));
 	}

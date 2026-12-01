@@ -6,7 +6,7 @@ import com.commerce.global.domain.ApiException;
 import com.commerce.global.domain.FileStorage;
 import com.commerce.global.domain.UploadFile;
 import com.commerce.global.domain.CacheTemplate;
-import com.commerce.auth.application.SecurityUtil;
+import com.commerce.global.application.CurrentUsername;
 import com.commerce.product.domain.Image;
 import com.commerce.product.domain.Product;
 import com.commerce.product.domain.ProductOption;
@@ -119,7 +119,7 @@ public class ProductCommandService {
     public void deleteProduct(Long id) {
         Product product = findById(id);
 
-        product.softDelete(SecurityUtil.getCurrentUsername());
+        product.softDelete(CurrentUsername.get());
 
         // 홈 노출 상품이면 캐시에 남지 않도록 커밋 후 무효화
         if (product.isFeatured()) {
@@ -153,7 +153,7 @@ public class ProductCommandService {
 
         // 서브 이미지 삭제. 이 상품의 이미지만 지울 수 있다.
         if (deleteImageIds != null && !deleteImageIds.isEmpty()) {
-            String deletedBy = SecurityUtil.getCurrentUsername();
+            String deletedBy = CurrentUsername.get();
             product.getActiveImages().stream()
                 .filter(image -> deleteImageIds.contains(image.getId()))
                 .forEach(image -> image.softDelete(deletedBy));
@@ -189,7 +189,7 @@ public class ProductCommandService {
             }
         }
         // DTO에 없는 기존 옵션 삭제. 주문·장바구니가 참조하므로 soft delete한다.
-        String deletedBy = SecurityUtil.getCurrentUsername();
+        String deletedBy = CurrentUsername.get();
         existingOptions.values().stream()
             .filter(o -> !incomingIds.contains(o.getId()))
             .forEach(o -> o.softDelete(deletedBy));
@@ -216,7 +216,7 @@ public class ProductCommandService {
         // 기존 대표 이미지 삭제. 지난 주문 내역이 이미지를 보여줄 수 있도록 파일은 남긴다.
         Image oldMainImage = product.getMainImage();
         if (oldMainImage != null) {
-            oldMainImage.softDelete(SecurityUtil.getCurrentUsername());
+            oldMainImage.softDelete(CurrentUsername.get());
         }
 
         // 새 대표 이미지 저장

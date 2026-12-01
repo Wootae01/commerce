@@ -28,7 +28,7 @@ import com.commerce.order.domain.OrderStatus;
 import com.commerce.order.domain.OrderType;
 import com.commerce.global.domain.RoleType;
 import com.commerce.global.domain.ApiException;
-import com.commerce.auth.application.SecurityUtil;
+import com.commerce.user.application.CurrentUserService;
 import com.commerce.config.IntegrationTest;
 import com.commerce.order.domain.Orders;
 import com.commerce.order.application.dto.OrderCreateRequestDTO;
@@ -71,7 +71,7 @@ class PaymentResultApplyTest {
 	@Autowired JdbcTemplate jdbcTemplate;
 	@Autowired JpaPaymentRepository paymentRepository;
 
-	@MockitoBean SecurityUtil securityUtil;
+	@MockitoBean CurrentUserService currentUserService;
 
 	private User user;
 	private Long productId;
@@ -87,7 +87,7 @@ class PaymentResultApplyTest {
 			.role(RoleType.ROLE_USER)
 			.username("username")
 			.build());
-		when(securityUtil.getCurrentUser()).thenReturn(user);
+		when(currentUserService.getCurrentUser()).thenReturn(user);
 
 		Product product = new Product();
 		product.update(1000, "상품1", "설명");

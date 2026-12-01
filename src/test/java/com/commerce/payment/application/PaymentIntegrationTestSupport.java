@@ -21,7 +21,7 @@ import com.commerce.cart.infra.JpaCartRepository;
 import com.commerce.order.domain.OrderStatus;
 import com.commerce.order.domain.OrderType;
 import com.commerce.global.domain.RoleType;
-import com.commerce.auth.application.SecurityUtil;
+import com.commerce.user.application.CurrentUserService;
 import com.commerce.config.IntegrationTest;
 import com.commerce.order.domain.Orders;
 import com.commerce.order.application.dto.OrderCreateRequestDTO;
@@ -72,7 +72,7 @@ public abstract class PaymentIntegrationTestSupport {
 	@Autowired protected JdbcTemplate jdbcTemplate;
 	@Autowired protected JpaPaymentRepository paymentRepository;
 
-	@MockitoBean protected SecurityUtil securityUtil;
+	@MockitoBean protected CurrentUserService currentUserService;
 	// 재고 차감(updateOptionStock)을 가로채거나 호출 횟수를 본다. Spring Data 프록시가 아니라 진짜 메서드가 있는 fragment 구현을 spy한다
 	@MockitoSpyBean protected ProductOptionStockUpdateImpl optionStockUpdate;
 	@MockitoSpyBean protected TossPaymentClient tossPaymentClient;
@@ -92,7 +92,7 @@ public abstract class PaymentIntegrationTestSupport {
 			.role(RoleType.ROLE_USER)
 			.username("username")
 			.build());
-		when(securityUtil.getCurrentUser()).thenReturn(user);
+		when(currentUserService.getCurrentUser()).thenReturn(user);
 		userId = user.getId();
 
 		Product product = new Product();

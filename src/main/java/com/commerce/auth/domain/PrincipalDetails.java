@@ -8,8 +8,9 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import com.commerce.admin.domain.Admin;
+import com.commerce.global.domain.LoginPrincipal;
 
-public class PrincipalDetails implements UserDetails {
+public class PrincipalDetails implements UserDetails, LoginPrincipal {
 
 	private final Admin admin;
 

@@ -8,12 +8,13 @@ import java.util.Map;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 
+import com.commerce.global.domain.LoginPrincipal;
 import com.commerce.global.domain.RoleType;
 
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public class CustomOauth2User implements OAuth2User {
+public class CustomOauth2User implements OAuth2User, LoginPrincipal {
 
 	private final Oauth2Response oauth2Response;
 	private final RoleType roleType;
@@ -44,6 +45,7 @@ public class CustomOauth2User implements OAuth2User {
 		return oauth2Response.getName();
 	}
 
+	@Override
 	public String getUsername() {
 		return oauth2Response.getProvider() + " " + oauth2Response.getProviderId();
 	}

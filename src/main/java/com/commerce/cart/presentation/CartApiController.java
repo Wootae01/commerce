@@ -17,7 +17,7 @@ import com.commerce.cart.presentation.dto.CartUpdateRequest;
 import com.commerce.cart.application.CartService;
 import com.commerce.global.domain.GeneralResponseCode;
 import com.commerce.global.presentation.dto.GeneralResponse;
-import com.commerce.auth.application.SecurityUtil;
+import com.commerce.user.application.CurrentUserService;
 import com.commerce.user.domain.User;
 
 import jakarta.validation.Valid;
@@ -29,18 +29,18 @@ import lombok.RequiredArgsConstructor;
 public class CartApiController {
 
 	private final CartService cartService;
-	private final SecurityUtil securityUtil;
+	private final CurrentUserService currentUserService;
 
 	@GetMapping
 	public ResponseEntity<GeneralResponse<CartResponse>> getCart() {
-		User user = securityUtil.getCurrentUser();
+		User user = currentUserService.getCurrentUser();
 		return GeneralResponse.toResponseEntity(GeneralResponseCode.OK, buildCartResponse(user));
 	}
 
 	// 같은 상품 + 같은 옵션이 이미 있으면 수량이 1 증가한다.
 	@PostMapping("/items")
 	public ResponseEntity<GeneralResponse<CartResponse>> addItem(@Valid @RequestBody CartAddRequest request) {
-		User user = securityUtil.getCurrentUser();
+		User user = currentUserService.getCurrentUser();
 		cartService.addCart(user, request.productId(), request.optionId(), request.quantity());
 		return GeneralResponse.toResponseEntity(GeneralResponseCode.CREATED, buildCartResponse(user));
 	}
@@ -49,7 +49,7 @@ public class CartApiController {
 	public ResponseEntity<GeneralResponse<CartResponse>> updateItem(@PathVariable Long cartProductId,
 		@Valid @RequestBody CartUpdateRequest request) {
 
-		User user = securityUtil.getCurrentUser();
+		User user = currentUserService.getCurrentUser();
 		if (request.quantity() != null) {
 			cartService.addProductQuantity(user, cartProductId, request.quantity());
 		}
@@ -61,7 +61,7 @@ public class CartApiController {
 
 	@DeleteMapping("/items/{cartProductId}")
 	public ResponseEntity<GeneralResponse<CartResponse>> deleteItem(@PathVariable Long cartProductId) {
-		User user = securityUtil.getCurrentUser();
+		User user = currentUserService.getCurrentUser();
 		cartService.deleteProduct(user, cartProductId);
 		return GeneralResponse.toResponseEntity(GeneralResponseCode.OK, buildCartResponse(user));
 	}
