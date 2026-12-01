@@ -110,41 +110,43 @@ class PaymentInfoReadTest extends PaymentIntegrationTestSupport {
 	}
 
 	@Test
-	@DisplayName("관리자가 결제 수단으로 주문을 검색하면 그 결제 수단의 주문만 나오고, 목록에 결제 수단이 보인다")
-	void adminSearchByPaymentType() {
+	@DisplayName("관리자 주문 목록에 주문마다 결제 수단이 보인다(결제 전 주문은 '기타')")
+	void adminList_showsPaymentMethodPerOrder() {
 		// given
 		Orders card = paidOrder("카드");
-		paidOrder("간편결제");
-		AdminOrderSearchCond cond = new AdminOrderSearchCond();
-		cond.setPaymentType(PaymentType.CARD);
+		Orders easyPay = paidOrder("간편결제");
+		Orders notPaid = prepareOrder();
 
 		// when
-		Page<AdminOrderListResponseDTO> result = orderQueryService.getOrderList(cond, PageRequest.of(0, 20));
+		Page<AdminOrderListResponseDTO> result = orderQueryService.getOrderList(new AdminOrderSearchCond(), PageRequest.of(0, 20));
 
 		// then
 		assertThat(result.getContent())
 			.extracting(AdminOrderListResponseDTO::getOrderNumber, AdminOrderListResponseDTO::getPaymentType)
-			.containsExactly(tuple(card.getOrderNumber(), "카드"));
+			.containsExactlyInAnyOrder(
+				tuple(card.getOrderNumber(), "카드"),
+				tuple(easyPay.getOrderNumber(), "간편결제"),
+				tuple(notPaid.getOrderNumber(), "기타"));
 	}
 
 	@Test
 	@DisplayName("관리자 검색 결과가 여러 페이지면 전체 건수는 검색 조건대로 센다(결제 전 주문도 센다)")
 	void adminSearch_multiplePages_totalCountFollowsCondition() {
-		// given - 카드 2건, 간편결제 1건, 결제 전 1건
+		// given - 결제 완료 3건, 결제 전 1건
 		paidOrder("카드");
 		paidOrder("카드");
 		paidOrder("간편결제");
 		prepareOrder();
-		AdminOrderSearchCond card = new AdminOrderSearchCond();
-		card.setPaymentType(PaymentType.CARD);
+		AdminOrderSearchCond paid = new AdminOrderSearchCond();
+		paid.setOrderStatus(OrderStatus.PAID);
 
 		// when - 한 페이지에 1건씩이라 전체 건수를 따로 센다
 		Page<AdminOrderListResponseDTO> all = orderQueryService.getOrderList(new AdminOrderSearchCond(), PageRequest.of(0, 1));
-		Page<AdminOrderListResponseDTO> cardOnly = orderQueryService.getOrderList(card, PageRequest.of(0, 1));
+		Page<AdminOrderListResponseDTO> paidOnly = orderQueryService.getOrderList(paid, PageRequest.of(0, 1));
 
 		// then
 		assertThat(all.getTotalElements()).as("전체").isEqualTo(4);
-		assertThat(cardOnly.getTotalElements()).as("카드").isEqualTo(2);
+		assertThat(paidOnly.getTotalElements()).as("결제 완료").isEqualTo(3);
 	}
 
 	@Test

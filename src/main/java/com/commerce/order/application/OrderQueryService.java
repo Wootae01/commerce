@@ -128,7 +128,7 @@ public class OrderQueryService {
 			end = cond.getEndDate().atTime(LocalTime.MAX);
 		}
 		return orderRepository.searchAdminOrders(cond.getKeyword(), start, end,
-			cond.getOrderStatus(), cond.getPaymentType(), pageable)
+			cond.getOrderStatus(), pageable)
 			.map(AdminOrderListResponseDTO::from);
 	}
 

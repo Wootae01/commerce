@@ -1,7 +1,6 @@
 package com.commerce.order.infra;
 
 import com.commerce.order.domain.OrderStatus;
-import com.commerce.global.domain.PaymentType;
 import com.commerce.order.domain.Orders;
 import com.commerce.order.application.row.AdminOrderRow;
 import com.commerce.order.application.row.OrderHeaderRow;
@@ -87,7 +86,6 @@ public interface OrderRepository extends JpaRepository<Orders, Long> {
 		join o.user u
 		left join Payment p on p.order = o
 		where (:orderStatus is null or o.orderStatus = :orderStatus)
-		and (:paymentType is null or p.paymentType = :paymentType)
 		and (:keyword is null
 			or o.orderNumber like concat('%', :keyword, '%')
 			or u.name like concat('%', :keyword, '%')
@@ -101,7 +99,6 @@ public interface OrderRepository extends JpaRepository<Orders, Long> {
 		@Param("startDateTime") LocalDateTime startDateTime,
 		@Param("endDateTime") LocalDateTime endDateTime,
 		@Param("orderStatus") OrderStatus orderStatus,
-		@Param("paymentType") PaymentType paymentType,
 		Pageable pageable
 	);
 

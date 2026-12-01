@@ -44,7 +44,7 @@
         <div class="card-body">
             <form th:action="@{/admin/orders}" method="get">
                 <div class="row g-3 align-items-end">
-                    <div class="col-md-3">
+                    <div class="col-md-5">
                         <label class="form-label text-muted small fw-semibold">검색어</label>
                         <input type="text" class="form-control" name="keyword"
                                placeholder="주문번호 / 이름 / 전화번호"
@@ -72,14 +72,6 @@
                             <option value="CANCEL_REQUESTED">취소 처리 중</option>
                             <option value="CANCELED">취소완료</option>
                             <option value="PAYMENT_FAILED">결제 실패</option>
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label text-muted small fw-semibold">결제 수단</label>
-                        <select class="form-select" name="paymentType">
-                            <option value="">전체</option>
-                            <option value="CARD">카드</option>
-                            <option value="VIRTUAL_ACCOUNT">무통장입금</option>
                         </select>
                     </div>
                     <div class="col-md-1 text-end">
