@@ -1,12 +1,10 @@
 package com.commerce.product.application;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
-import com.commerce.order.domain.OrderStatus;
 import com.commerce.product.application.row.AdminProductListDTO;
 import com.commerce.product.application.row.ProductHomeDTO;
 import com.commerce.product.application.row.ProductMainImageRow;
@@ -28,9 +26,6 @@ public interface ProductQueryRepository {
 
 	Page<AdminProductListDTO> findAdminProductListDTO(Pageable pageable);
 
+	// 판매량순 검색은 ProductSalesReader가 맡는다
 	Page<ProductHomeDTO> searchProducts(String keyword, Integer minPrice, Integer maxPrice, Pageable pageable);
-
-	// 판매량순 검색. 주문·결제를 조인한다(product→order 의존, #43에서 정리)
-	Page<ProductHomeDTO> searchProductBySales(String keyword, Integer minPrice, Integer maxPrice, LocalDateTime since,
-		List<OrderStatus> statuses, Pageable pageable);
 }

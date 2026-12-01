@@ -259,6 +259,22 @@ class PaymentResultApplyTest {
 	}
 
 	// 바로구매 주문 생성 → 결제 확정 시작(PAYMENT_PENDING, 재고 차감)
+	@Test
+	@DisplayName("결제 성공을 반영하면 주문의 결제 완료 시각과 결제 승인 시각이 같은 값으로 적힌다")
+	void applySuccess_paidAtEqualsApprovedAt() throws Exception {
+		// given
+		Orders order = pendingOrder();
+
+		// when
+		paymentTxService.applyPaymentSuccess(order.getOrderNumber(), tossDone());
+
+		// then
+		Orders after = orderRepository.findByOrderNumber(order.getOrderNumber()).orElseThrow();
+		Payment payment = paymentRepository.findByOrderId(after.getId()).orElseThrow();
+		assertThat(after.getPaidAt()).isEqualTo(tossDone().approvedAt());
+		assertThat(payment.getApprovedAt()).isEqualTo(after.getPaidAt());
+	}
+
 	private Orders pendingOrder() {
 		Orders order = orderCommandService.prepareOrder(user, orderForm(OrderType.BUY_NOW));
 		paymentTxService.lockAndDeductStock(order.getOrderNumber(), "paymentKey");

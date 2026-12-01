@@ -10,7 +10,6 @@ import com.commerce.order.application.row.AdminOrderRow;
 import com.commerce.order.application.row.OrderHeaderRow;
 import com.commerce.order.application.row.OrderItemRow;
 import com.commerce.order.domain.OrderStatus;
-import com.commerce.product.application.row.ProductSoldRow;
 import com.commerce.user.domain.User;
 
 /**
@@ -28,7 +27,4 @@ public interface OrderQueryRepository {
 	// 관리자 주문 목록. 결제 수단은 여기서 읽지 않고 PaymentInfoReader로 따로 받는다
 	Page<AdminOrderRow> searchAdminOrders(String keyword, LocalDateTime startDateTime, LocalDateTime endDateTime,
 		OrderStatus orderStatus, Pageable pageable);
-
-	// 인기 상품: 기간 안에 결제가 끝난 주문의 상품별 판매 수량. 상품 쪽이 쓴다(#43에서 정리)
-	List<ProductSoldRow> findPopularProducts(List<OrderStatus> statuses, LocalDateTime since, Pageable pageable);
 }

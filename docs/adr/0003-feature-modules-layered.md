@@ -34,8 +34,10 @@ controller/service/repository로만 나누던 때는 서비스가 JPA·JDBC·토
 
 - **패키지를 옮기기 전에 작은 순환을 먼저 끊었다(#77 준비 커밋).** User가 auth의 OAuth 응답 타입을 받던 것을 값으로 바꿨고, 읽는 곳 없이 product→admin 순환만 만들던 `Product.admin`을 지웠다(등록자는 `created_by`에 남는다. `V7__drop_product_admin_id.sql`). `CacheTemplate`이 상품 캐시 정책에서 가져다 쓰던 재시도 상수는 `CacheTemplate` 안으로 옮겼다.
 - **알려진 예외(아직 규칙을 어기는 곳)**
-  - product→order: 인기 상품과 판매량순 검색이 order 저장소와 `OrderStatus`를 쓴다 → #43
-  - order 쿼리(인기 상품)와 product 쿼리(판매량순 검색)가 JPQL 문자열로 `Payment`를 조인한다. import는 없지만 숨은 의존이다 → #43
-- **관리자 주문 목록의 결제 수단은 조인하지 않고 `PaymentInfoReader`로 한 페이지 분을 받아 붙인다(#78).** 조인하려면 order가 `Payment`와 결제 수단 타입을 알아야 했다. 그 대가로 결제 수단 필터를 뺐다(옵션 두 개뿐이고 쓰이지 않았다). 다시 필요하면 결제 내역 화면(payment)에서 거르거나, 승인할 때 주문에 결제 수단을 적어 둔다. `PaymentType`은 `payment.domain`에 있다.
   - 다른 모듈의 aggregate를 객체로 참조한다(`Orders → User`, `OrderProduct → Product`, `Payment → Orders` 등). 목표는 ID 참조지만 #69 범위 밖이다.
+- **관리자 주문 목록의 결제 수단은 조인하지 않고 `PaymentInfoReader`로 한 페이지 분을 받아 붙인다(#78).** 조인하려면 order가 `Payment`와 결제 수단 타입을 알아야 했다. 그 대가로 결제 수단 필터를 뺐다(옵션 두 개뿐이고 쓰이지 않았다). 다시 필요하면 결제 내역 화면(payment)에서 거르거나, 승인할 때 주문에 결제 수단을 적어 둔다. `PaymentType`은 `payment.domain`에 있다.
+- **판매량은 order가 센다(#43).** 어떤 주문을 판매로 칠지는 주문의 규칙이라, product는 `ProductSalesReader`만 두고 order(`JpaProductSalesReader`)가 인기 상품과 판매량순 검색을 구현한다. 판매는 판매로 치는 상태(`OrderStatus.SOLD`)이고 결제 완료 시각(`Orders.paidAt`)이 기간 안인 주문이다. 기간을 결제 승인 시각(`Payment.approvedAt`)으로 따지면 order가 payment를 조인해야 해서, 주문이 결제 완료가 된 시각을 주문에 따로 적는다. 결제 성공 반영(`PaymentTxService.applyPaymentSuccess`) 한 곳에서 같은 트랜잭션에 같은 값으로 한 번만 적고, 취소돼도 지우지 않는다(`V8__add_orders_paid_at.sql`). 판매량순 검색은 키워드·가격 조건까지 order 쿼리에 들어간다.
+  - payment가 구현하면 시각을 두 번 적지 않아도 되지만, 결제 모듈이 상품 검색을 구현하게 된다.
+  - 주문 생성 시각으로 따지면 컬럼이 필요 없지만, "결제 완료가 언제였나"와 기준이 달라진다.
+  - 결제 승인 때 상품별 판매 집계를 따로 쌓으면 product가 주문을 전혀 모르게 되지만, 취소 반영·날짜별 집계·기존 데이터 채우기까지 일이 커서 성능이나 분리가 필요할 때 다시 본다.
 - **규칙은 ArchUnit 테스트로 막는다(#82).** 위 예외가 정리된 뒤에 넣는다.

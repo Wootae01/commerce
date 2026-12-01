@@ -2,6 +2,8 @@ package com.commerce.order.domain;
 
 import static org.assertj.core.api.Assertions.*;
 
+import java.time.LocalDateTime;
+
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -14,6 +16,8 @@ import com.commerce.global.domain.GeneralResponseCode;
 import com.commerce.global.domain.ApiException;
 
 class OrdersTest {
+
+	private static final LocalDateTime PAID_AT = LocalDateTime.of(2026, 12, 1, 10, 0);
 
 	@Nested
 	@DisplayName("startPayment - 결제 확정 시작")
@@ -47,26 +51,28 @@ class OrdersTest {
 	class MarkPaid {
 
 		@Test
-		@DisplayName("결제 진행 중 주문은 결제완료가 된다")
+		@DisplayName("결제 진행 중 주문은 결제완료가 되고, 결제 완료 시각이 적힌다")
 		void paymentPendingToPaid() {
 			Orders order = orderWithStatus(OrderStatus.PAYMENT_PENDING);
 
-			boolean applied = order.markPaid();
+			boolean applied = order.markPaid(PAID_AT);
 
 			assertThat(applied).isTrue();
 			assertThat(order.getOrderStatus()).isEqualTo(OrderStatus.PAID);
+			assertThat(order.getPaidAt()).isEqualTo(PAID_AT);
 		}
 
 		@ParameterizedTest
 		@EnumSource(value = OrderStatus.class, mode = EnumSource.Mode.EXCLUDE, names = "PAYMENT_PENDING")
-		@DisplayName("결제 진행 중이 아닌 주문은 반영하지 않고 false를 돌려준다")
+		@DisplayName("결제 진행 중이 아닌 주문은 반영하지 않고(결제 완료 시각도 그대로) false를 돌려준다")
 		void notPendingIgnored(OrderStatus status) {
 			Orders order = orderWithStatus(status);
 
-			boolean applied = order.markPaid();
+			boolean applied = order.markPaid(PAID_AT);
 
 			assertThat(applied).isFalse();
 			assertThat(order.getOrderStatus()).isEqualTo(status);
+			assertThat(order.getPaidAt()).isNull();
 		}
 	}
 
@@ -87,7 +93,7 @@ class OrdersTest {
 
 		@ParameterizedTest
 		@EnumSource(value = OrderStatus.class, mode = EnumSource.Mode.EXCLUDE, names = "PAYMENT_PENDING")
-		@DisplayName("결제 진행 중이 아닌 주문은 반영하지 않고 false를 돌려준다")
+		@DisplayName("결제 진행 중이 아닌 주문은 반영하지 않고(결제 완료 시각도 그대로) false를 돌려준다")
 		void notPendingIgnored(OrderStatus status) {
 			Orders order = orderWithStatus(status);
 
