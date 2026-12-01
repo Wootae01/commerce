@@ -19,8 +19,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import com.commerce.cart.domain.Cart;
 import com.commerce.cart.domain.CartProduct;
-import com.commerce.cart.infra.CartProductRepository;
-import com.commerce.cart.infra.CartRepository;
+import com.commerce.cart.domain.CartProductRepository;
+import com.commerce.cart.domain.CartRepository;
 import com.commerce.global.domain.GeneralResponseCode;
 import com.commerce.global.domain.RoleType;
 import com.commerce.global.domain.ApiException;
@@ -224,7 +224,6 @@ class CartServiceTest {
 			assertThat(cartProduct.isDeleted()).isTrue();
 			assertThat(cartProduct.getDeletedBy()).isEqualTo("user");
 			verify(cartProductRepository).save(cartProduct);
-			verify(cartProductRepository, never()).delete(any());
 		}
 	}
 

@@ -12,7 +12,7 @@ import com.commerce.order.domain.Orders;
 import com.commerce.order.domain.OrderStatus;
 import com.commerce.order.domain.OrderType;
 import com.commerce.payment.domain.PaymentType;
-import com.commerce.cart.infra.CartProductRepository;
+import com.commerce.cart.domain.CartProductRepository;
 import com.commerce.order.domain.OrderRepository;
 import com.commerce.order.application.OrderQueryService;
 import com.commerce.payment.domain.Payment;

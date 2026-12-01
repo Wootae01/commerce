@@ -14,7 +14,7 @@ import com.commerce.global.domain.RoleType;
 import com.commerce.auth.domain.CustomOauth2User;
 import com.commerce.auth.domain.NaverResponse;
 import com.commerce.auth.domain.Oauth2Response;
-import com.commerce.user.infra.UserRepository;
+import com.commerce.user.domain.UserRepository;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

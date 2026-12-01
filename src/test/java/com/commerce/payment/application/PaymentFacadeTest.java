@@ -37,13 +37,13 @@ import com.commerce.order.domain.OrderType;
 import com.commerce.global.domain.RoleType;
 import com.commerce.order.application.dto.OrderCreateRequestDTO;
 import com.commerce.payment.application.dto.PayConfirmDTO;
-import com.commerce.cart.infra.CartProductRepository;
-import com.commerce.cart.infra.CartRepository;
+import com.commerce.cart.infra.JpaCartProductRepository;
+import com.commerce.cart.infra.JpaCartRepository;
 import com.commerce.order.infra.JpaOrderProductRepository;
 import com.commerce.order.infra.JpaOrderRepository;
 import com.commerce.product.infra.JpaProductRepository;
 import com.commerce.product.infra.JpaProductOptionRepository;
-import com.commerce.user.infra.UserRepository;
+import com.commerce.user.infra.JpaUserRepository;
 import com.commerce.auth.application.SecurityUtil;
 import com.commerce.order.application.OrderCommandService;
 import com.commerce.cart.application.CartService;
@@ -77,13 +77,13 @@ class PaymentFacadeTest {
 
 	@MockitoBean SecurityUtil securityUtil;
 	@Autowired
-	private UserRepository userRepository;
+	private JpaUserRepository userRepository;
 	@Autowired
 	private CartService cartService;
 	@Autowired
-	private CartRepository cartRepository;
+	private JpaCartRepository cartRepository;
 	@Autowired
-	private CartProductRepository cartProductRepository;
+	private JpaCartProductRepository cartProductRepository;
 
 	@BeforeEach
 	void stubs() {

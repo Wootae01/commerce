@@ -21,8 +21,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import com.commerce.cart.domain.CartProduct;
-import com.commerce.cart.infra.CartProductRepository;
-import com.commerce.cart.infra.CartRepository;
+import com.commerce.cart.infra.JpaCartProductRepository;
+import com.commerce.cart.infra.JpaCartRepository;
 import com.commerce.cart.application.CartService;
 import com.commerce.order.domain.OrderStatus;
 import com.commerce.order.domain.OrderType;
@@ -44,7 +44,7 @@ import com.commerce.product.domain.ProductOption;
 import com.commerce.product.infra.JpaProductOptionRepository;
 import com.commerce.product.infra.JpaProductRepository;
 import com.commerce.user.domain.User;
-import com.commerce.user.infra.UserRepository;
+import com.commerce.user.infra.JpaUserRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
@@ -63,9 +63,9 @@ class PaymentResultApplyTest {
 	@Autowired JpaOrderProductRepository orderProductRepository;
 	@Autowired JpaProductRepository productRepository;
 	@Autowired JpaProductOptionRepository productOptionRepository;
-	@Autowired UserRepository userRepository;
-	@Autowired CartRepository cartRepository;
-	@Autowired CartProductRepository cartProductRepository;
+	@Autowired JpaUserRepository userRepository;
+	@Autowired JpaCartRepository cartRepository;
+	@Autowired JpaCartProductRepository cartProductRepository;
 	@Autowired CartService cartService;
 	@Autowired ObjectMapper objectMapper;
 	@Autowired JdbcTemplate jdbcTemplate;

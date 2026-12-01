@@ -3,7 +3,7 @@ package com.commerce.user.application;
 import com.commerce.user.domain.User;
 import com.commerce.global.domain.GeneralResponseCode;
 import com.commerce.global.domain.ApiException;
-import com.commerce.user.infra.UserRepository;
+import com.commerce.user.domain.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
