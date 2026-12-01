@@ -15,7 +15,6 @@ import com.commerce.order.application.row.OrderHeaderRow;
 import com.commerce.order.application.row.OrderItemRow;
 import com.commerce.order.domain.OrderStatus;
 import com.commerce.order.domain.Orders;
-import com.commerce.product.application.row.ProductSoldRow;
 import com.commerce.user.domain.User;
 
 /**
@@ -82,18 +81,4 @@ public interface JpaOrderQueryRepository extends Repository<Orders, Long>, Order
 		@Param("orderStatus") OrderStatus orderStatus,
 		Pageable pageable
 	);
-
-	@Override
-	@Query("""
-	  select new com.commerce.product.application.row.ProductSoldRow(op.product.id, sum(op.quantity))
-	  from OrderProduct op
-	  join op.order o
-	  join Payment pay on pay.order = o
-	  where o.orderStatus in :statuses
-		and pay.approvedAt >= :since
-	  group by op.product.id
-	  order by sum(op.quantity) desc
-	""")
-	List<ProductSoldRow> findPopularProducts(@Param("statuses") List<OrderStatus> statuses,
-		@Param("since") LocalDateTime since, Pageable pageable);
 }

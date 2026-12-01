@@ -2,12 +2,10 @@ package com.commerce.product.application;
 
 import com.commerce.product.application.row.AdminProductListDTO;
 import com.commerce.global.domain.GeneralResponseCode;
-import com.commerce.order.domain.OrderStatus;
 import com.commerce.product.domain.ProductSortType;
 import com.commerce.global.domain.ApiException;
 import com.commerce.global.domain.FileStorage;
 import com.commerce.global.domain.CacheTemplate;
-import com.commerce.order.application.OrderQueryRepository;
 import com.commerce.product.domain.Product;
 import com.commerce.product.domain.ProductOption;
 import com.commerce.product.application.row.ProductHomeDTO;
@@ -42,7 +40,7 @@ public class ProductQueryService {
 
     private final ProductRepository productRepository;
     private final ProductQueryRepository productQueryRepository;
-    private final OrderQueryRepository orderQueryRepository;
+    private final ProductSalesReader productSalesReader;
     private final ProductOptionRepository productOptionRepository;
 
     private final CacheTemplate cacheTemplate;
@@ -81,8 +79,6 @@ public class ProductQueryService {
      */
     public List<ProductHomeDTO> findPopularProductHome(int days, int limit) {
 
-        List<OrderStatus> statuses = List.of(OrderStatus.PAID, OrderStatus.PREPARING, OrderStatus.SHIPPING,
-            OrderStatus.DELIVERED);
         LocalDateTime since = LocalDateTime.now().minusDays(days);
 
         String cacheKey = PREFIX_POPULAR_KEY + ":days" + days + ":top" + limit;
@@ -94,8 +90,7 @@ public class ProductQueryService {
                 new TypeReference<List<ProductHomeDTO>>() {},
                 () -> {
                     // 인기 상품 조회
-                    List<ProductSoldRow> popularProducts = orderQueryRepository.findPopularProducts(
-                            statuses, since, PageRequest.of(0, limit));
+                    List<ProductSoldRow> popularProducts = productSalesReader.findTopSold(since, limit);
 
                     // 상품 id만 뽑고
                     List<Long> productIds = popularProducts.stream().map(ProductSoldRow::productId).toList();
@@ -129,11 +124,8 @@ public class ProductQueryService {
         Page<ProductHomeDTO> page;
         // 판매량 순 정렬
         if (request.getSortType() == ProductSortType.BEST_SELLING) {
-            List<OrderStatus> statuses = List.of(OrderStatus.PAID, OrderStatus.PREPARING,
-                    OrderStatus.SHIPPING, OrderStatus.DELIVERED);
-            page = productQueryRepository.searchProductBySales(
-                    keyword, minPrice, maxPrice, request.getSalesPeriod().getStartDate(),
-                    statuses, pageable);
+            page = productSalesReader.searchBySales(
+                    keyword, minPrice, maxPrice, request.getSalesPeriod().getStartDate(), pageable);
 
         } else {
             // 일반 정렬

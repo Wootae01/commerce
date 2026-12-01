@@ -2,7 +2,7 @@ package com.commerce.product.application;
 
 import com.commerce.config.IntegrationTest;
 import com.commerce.product.application.row.ProductHomeDTO;
-import com.commerce.order.application.OrderQueryRepository;
+import com.commerce.product.application.ProductSalesReader;
 import com.commerce.product.application.ProductQueryRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.DisplayName;
@@ -34,7 +34,7 @@ public class ProductQueryServiceTest {
     private ProductQueryRepository productQueryRepository;
 
     @MockitoBean
-    private OrderQueryRepository orderQueryRepository;
+    private ProductSalesReader productSalesReader;
 
     private static final int LOOP_COUNT = 300;
 
@@ -104,8 +104,8 @@ public class ProductQueryServiceTest {
         fireLatch.countDown();
         doneLatch.await();
 
-        Mockito.verify(orderQueryRepository, Mockito.times(1))
-                .findPopularProducts(Mockito.anyList(), Mockito.any(), Mockito.any());
+        Mockito.verify(productSalesReader, Mockito.times(1))
+                .findTopSold(Mockito.any(), Mockito.anyInt());
     }
 
 
