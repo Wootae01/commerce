@@ -20,8 +20,8 @@ import java.util.Objects;
 
 /**
  * 결제 확정·취소·결과 조회의 진입점. 컨트롤러는 이것만 부른다.
- * 트랜잭션을 갖지 않는다. 토스를 부르는 동안 주문 락을 잡지 않도록, DB 반영은 {@link PaymentTxService}·{@link CancelTxService}의
- * 짧은 트랜잭션으로, 토스 호출은 {@link PaymentApprovalService}·{@link PaymentCancelService}로 나눠 순서대로 엮는다.
+ * 트랜잭션을 갖지 않는다. PG를 부르는 동안 주문 락을 잡지 않도록, DB 반영은 {@link PaymentTxService}·{@link CancelTxService}의
+ * 짧은 트랜잭션으로, PG 호출은 {@link PaymentApprovalService}·{@link PaymentCancelService}로 나눠 순서대로 엮는다.
  */
 @Service
 @RequiredArgsConstructor
@@ -52,7 +52,7 @@ public class PaymentFacade {
 			return new CancelResponseDTO(true, orderNumber, LocalDateTime.now(), 0, "결제 안함", null, OrderStatus.CANCELED);
 		}
 
-		// 2. 토스 취소 요청 + 결과 반영. 응답을 모르면 같은 멱등키로 1번 다시 요청한다
+		// 2. PG 취소 요청 + 결과 반영. 응답을 모르면 같은 멱등키로 1번 다시 요청한다
 		OrderStatus status = paymentCancelService.cancel(order, paymentKey, CANCEL_MAX_RETRIES).status();
 		if (status == OrderStatus.CANCEL_REQUESTED) {
 			// 결과를 모름. 보정 스케줄러가 같은 키로 다시 요청해 끝낸다
@@ -60,7 +60,7 @@ public class PaymentFacade {
 		}
 
 		// 3. 환불 금액·수단은 승인 때 저장한 값이다. 전액 취소라 결제 금액이 곧 환불 금액이고,
-		//    토스가 '이미 취소됨'으로 답하면 응답에 결제 객체가 없다
+		//    PG가 '이미 취소됨'으로 답하면 응답에 결제 객체가 없다
 		Payment payment = paymentRepository.findByOrderId(order.getId()).orElseThrow();
 		return new CancelResponseDTO(true, orderNumber, LocalDateTime.now(), payment.getAmount(),
 			PaymentType.textOf(payment.getPaymentType()), null, OrderStatus.CANCELED);
@@ -74,7 +74,7 @@ public class PaymentFacade {
 		// 1. 주문 조회 (본인 주문만)
 		Orders order = orderQueryService.findMyOrder(req.getOrderId(), userId);
 
-		// 2. 같은 paymentKey로 이미 확정을 시작한 주문(새로고침·재전송)이면 토스를 다시 부르지 않고 지금 상태를 돌려준다
+		// 2. 같은 paymentKey로 이미 확정을 시작한 주문(새로고침·재전송)이면 PG를 다시 부르지 않고 지금 상태를 돌려준다
 		if (isAlreadyRequested(order, req)) {
 			log.info("이미 확정을 시작한 주문, 지금 상태 반환: orderNumber={}, status={}", order.getOrderNumber(), order.getOrderStatus());
 			return order.getOrderStatus();
@@ -83,10 +83,10 @@ public class PaymentFacade {
 		// 3. 검증
 		validatePayment(order, req);
 
-		// 4. 재고 차감 (토스 호출 전)
+		// 4. 재고 차감 (PG 호출 전)
 		paymentTxService.lockAndDeductStock(req.getOrderId(), req.getPaymentKey());
 
-		// 5. 토스 승인 요청 + 결과 반영. 응답을 모르면 같은 멱등키로 1번 다시 요청한다
+		// 5. PG 승인 요청 + 결과 반영. 응답을 모르면 같은 멱등키로 1번 다시 요청한다
 		return paymentApprovalService.approve(req, CONFIRM_MAX_RETRIES).status();
 	}
 

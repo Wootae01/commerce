@@ -279,7 +279,7 @@ class PaymentResultApplyTest {
 	}
 
 	private PgPayment tossDone() {
-		return new PgPayment("DONE", PaymentType.CARD, LocalDateTime.of(2026, 1, 3, 1, 23, 45), null, null);
+		return new PgPayment(PgStatus.APPROVED, "DONE", PaymentType.CARD, LocalDateTime.of(2026, 1, 3, 1, 23, 45), null);
 	}
 
 	private int stock() {

@@ -20,7 +20,9 @@ import com.commerce.global.domain.ApiException;
 import com.commerce.payment.application.PaymentGateway;
 import com.commerce.payment.application.PgApiException;
 import com.commerce.payment.application.PgConnectionException;
+import com.commerce.payment.application.FailureReason;
 import com.commerce.payment.application.PgPayment;
+import com.commerce.payment.application.PgStatus;
 import com.commerce.payment.application.dto.PayConfirmDTO;
 import com.commerce.payment.domain.PaymentType;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -48,7 +50,7 @@ public class TossPaymentClient implements PaymentGateway {
 				.header("Idempotency-Key", orderNumber)
 				.body(Map.of("cancelReason", cancelReason))
 				.retrieve()
-				.onStatus(HttpStatusCode::isError, tossError(ExternalResponseCode.PG_CANCEL_ERROR, "cancel"))
+				.onStatus(HttpStatusCode::isError, tossError(ExternalResponseCode.PG_CANCEL_ERROR, Operation.CANCEL))
 				.body(TossPaymentResponse.class));
 		} catch (RestClientException e) {
 			log.error("toss cancel exception", e);
@@ -82,7 +84,7 @@ public class TossPaymentClient implements PaymentGateway {
 				.header("Idempotency-Key", req.getOrderId())
 				.body(new PayConfirmDTO(req.getPaymentKey(), req.getOrderId(), req.getAmount()))
 				.retrieve()
-				.onStatus(HttpStatusCode::isError, tossError(ExternalResponseCode.PG_APPROVAL_ERROR, "confirm"))
+				.onStatus(HttpStatusCode::isError, tossError(ExternalResponseCode.PG_APPROVAL_ERROR, Operation.CONFIRM))
 				.body(TossPaymentResponse.class));
 		} catch (RestClientException e) {
 			log.error("toss confirm exception", e);
@@ -108,13 +110,57 @@ public class TossPaymentClient implements PaymentGateway {
 		return e;
 	}
 
-	// 오류 응답을 상태·토스 code·message를 담은 PgApiException으로 바꾼다. 호출하는 쪽이 code로 결과를 나눈다
-	private RestClient.ResponseSpec.ErrorHandler tossError(ApiResponseCode responseCode, String api) {
+	private enum Operation { CONFIRM, CANCEL }
+
+	// 오류 응답을 우리 분류(Kind)를 담은 PgApiException으로 바꾼다
+	private RestClient.ResponseSpec.ErrorHandler tossError(ApiResponseCode responseCode, Operation operation) {
 		return (request, response) -> {
 			String body = new String(response.getBody().readAllBytes(), StandardCharsets.UTF_8);
-			log.error("toss {} error: status={}, body={}", api, response.getStatusCode(), body);
-			throw new PgApiException(responseCode, response.getStatusCode(),
-				errorField(body, "code"), errorField(body, "message"));
+			HttpStatusCode status = response.getStatusCode();
+			log.error("toss {} error: status={}, body={}", operation, status, body);
+			String code = errorField(body, "code");
+			throw new PgApiException(responseCode, classify(operation, status, code), status.is5xxServerError(),
+				code, errorField(body, "message"));
+		};
+	}
+
+	/**
+	 * 토스 오류 응답의 분류. 같은 응답도 승인·취소에서 다르게 본다.
+	 * <pre>
+	 * 승인  409 IDEMPOTENT_REQUEST_PROCESSING                     PROCESSING
+	 *       401·429·5xx, ALREADY_PROCESSED_PAYMENT                RESULT_UNKNOWN
+	 *       그 외                                                  REJECTED
+	 * 취소  401·429·5xx, 409 IDEMPOTENT_REQUEST_PROCESSING        RESULT_UNKNOWN
+	 *       ALREADY_CANCELED_PAYMENT·ALREADY_REFUND_PAYMENT       ALREADY_CANCELED
+	 *       그 외(ALREADY_PROCESSED_PAYMENT 포함)                  REJECTED
+	 * </pre>
+	 * 401은 멱등키에 저장되지 않고(#10), 429·5xx는 토스 쪽 상황이라 결과를 모른다.
+	 * 승인의 ALREADY_PROCESSED_PAYMENT는 거절이 아니라 이미 처리됐다는 뜻이라 조회로 실제 상태를 확인한다(#34).
+	 * 취소의 ALREADY_CANCELED는 토스 관리자 화면에서 먼저 취소했거나 멱등키 만료 뒤 다시 요청한 경우다.
+	 */
+	private static PgApiException.Kind classify(Operation operation, HttpStatusCode status, String code) {
+		int value = status.value();
+		boolean resultUnknownStatus = value == 401 || value == 429 || status.is5xxServerError();
+		boolean processing = value == 409 && "IDEMPOTENT_REQUEST_PROCESSING".equals(code);
+		return switch (operation) {
+			case CONFIRM -> {
+				if (processing) {
+					yield PgApiException.Kind.PROCESSING;
+				}
+				if (resultUnknownStatus || "ALREADY_PROCESSED_PAYMENT".equals(code)) {
+					yield PgApiException.Kind.RESULT_UNKNOWN;
+				}
+				yield PgApiException.Kind.REJECTED;
+			}
+			case CANCEL -> {
+				if (resultUnknownStatus || processing) {
+					yield PgApiException.Kind.RESULT_UNKNOWN;
+				}
+				if ("ALREADY_CANCELED_PAYMENT".equals(code) || "ALREADY_REFUND_PAYMENT".equals(code)) {
+					yield PgApiException.Kind.ALREADY_CANCELED;
+				}
+				yield PgApiException.Kind.REJECTED;
+			}
 		};
 	}
 
@@ -132,8 +178,42 @@ public class TossPaymentClient implements PaymentGateway {
 		if (response == null) {
 			return null;
 		}
-		return new PgPayment(response.status(), toPaymentType(response.method()), parseApprovedAt(response.approvedAt()),
-			response.failure().code(), response.failure().message());
+		PgStatus status = toPgStatus(response.status());
+		FailureReason failure = status == PgStatus.FAILED
+			? toFailureReason(response.status(), response.failure().code(), response.failure().message())
+			: null;
+		return new PgPayment(status, response.status(), toPaymentType(response.method()),
+			parseApprovedAt(response.approvedAt()), failure);
+	}
+
+	// 토스 결제 상태. WAITING_FOR_DEPOSIT(가상계좌, 미지원) 등 그 밖의 상태는 UNKNOWN
+	private static PgStatus toPgStatus(String status) {
+		return switch (status) {
+			case "DONE" -> PgStatus.APPROVED;
+			case "ABORTED", "EXPIRED", "CANCELED" -> PgStatus.FAILED;
+			case "READY", "IN_PROGRESS" -> PgStatus.IN_PROGRESS;
+			default -> PgStatus.UNKNOWN;
+		};
+	}
+
+	// 결제 조회로 실패를 확정한 경우(ABORTED·EXPIRED·CANCELED). 결제 객체의 failure code·message를 따로 본다.
+	// code가 비면 조회 상태를, message가 비면 우리 문장을 남긴다. 한쪽이 비어도 다른 쪽의 토스 값은 버리지 않는다
+	private static FailureReason toFailureReason(String status, String failureCode, String failureMessage) {
+		return new FailureReason(
+			isBlank(failureCode) ? status : failureCode,
+			isBlank(failureMessage) ? messageOfStatus(status) : failureMessage);
+	}
+
+	private static String messageOfStatus(String status) {
+		return switch (status) {
+			case "EXPIRED" -> "결제 시간이 만료되었습니다.";
+			case "CANCELED" -> "결제가 취소되었습니다.";
+			default -> "결제가 승인되지 않았습니다.";
+		};
+	}
+
+	private static boolean isBlank(String value) {
+		return value == null || value.isBlank();
 	}
 
 	private static PaymentType toPaymentType(String method) {

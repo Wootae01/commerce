@@ -42,6 +42,7 @@ import com.commerce.order.application.dto.OrderDetailResponseDTO;
 import com.commerce.order.application.dto.OrderItemDTO;
 import com.commerce.order.application.dto.OrderPriceDTO;
 import com.commerce.payment.application.PgPayment;
+import com.commerce.payment.application.PgStatus;
 import com.commerce.payment.domain.PaymentType;
 import com.commerce.payment.application.PaymentTxService;
 import com.commerce.product.domain.Product;
@@ -146,7 +147,7 @@ class OrderPrepareTest extends PaymentIntegrationTestSupport {
 
 		// when
 		paymentTxService.applyPaymentSuccess(order.getOrderNumber(),
-			new PgPayment("DONE", PaymentType.CARD, LocalDateTime.of(2026, 1, 3, 1, 23, 45), null, null));
+			new PgPayment(PgStatus.APPROVED, "DONE", PaymentType.CARD, LocalDateTime.of(2026, 1, 3, 1, 23, 45), null));
 
 		// then
 		User user = userRepository.findById(userId).orElseThrow();

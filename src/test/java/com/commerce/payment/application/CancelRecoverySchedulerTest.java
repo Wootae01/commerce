@@ -74,7 +74,7 @@ class CancelRecoverySchedulerTest extends PaymentIntegrationTestSupport {
 		// then - 사용자에게 알릴 곳이 없으므로 로그로 남긴다
 		assertThat(statusOf(order)).isEqualTo(OrderStatus.PAID);
 		assertThat(stock()).as("재고").isEqualTo(INITIAL_STOCK - 1);
-		assertThat(logLines(output, "토스 취소 실패", order)).isEqualTo(1);
+		assertThat(logLines(output, "PG 취소 실패", order)).isEqualTo(1);
 	}
 
 	@Test
