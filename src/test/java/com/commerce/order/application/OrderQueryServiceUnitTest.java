@@ -1,7 +1,7 @@
 package com.commerce.order.application;
 
 import com.commerce.order.domain.OrderProduct;
-import com.commerce.order.infra.OrderProductRepository;
+import com.commerce.order.domain.OrderProductRepository;
 import com.commerce.product.domain.Product;
 import com.commerce.product.domain.ProductOption;
 import org.junit.jupiter.api.DisplayName;

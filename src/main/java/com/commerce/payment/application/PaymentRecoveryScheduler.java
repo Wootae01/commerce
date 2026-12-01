@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 
 import com.commerce.order.domain.OrderStatus;
 import com.commerce.order.domain.Orders;
-import com.commerce.order.infra.OrderRepository;
+import com.commerce.order.domain.OrderRepository;
 import com.commerce.payment.domain.Payment;
 import com.commerce.payment.application.dto.PayConfirmDTO;
 import com.commerce.payment.infra.TossApiException;

@@ -27,8 +27,8 @@ import com.commerce.order.application.row.OrderHeaderRow;
 import com.commerce.order.application.row.OrderItemRow;
 import com.commerce.order.application.dto.OrderProductResponseDTO;
 import com.commerce.order.application.dto.OrderResponseDTO;
-import com.commerce.order.infra.OrderProductRepository;
-import com.commerce.order.infra.OrderRepository;
+import com.commerce.order.domain.OrderProductRepository;
+import com.commerce.order.domain.OrderRepository;
 import com.commerce.product.application.ProductQueryService;
 import com.commerce.user.domain.User;
 
@@ -46,6 +46,7 @@ public class OrderQueryService {
 
 	private final OrderRepository orderRepository;
 	private final OrderProductRepository orderProductRepository;
+	private final OrderQueryRepository orderQueryRepository;
 	private final ProductQueryService productQueryService;
 	private final OrderMapper orderMapper;
 	private final PaymentInfoReader paymentInfoReader;
@@ -57,7 +58,7 @@ public class OrderQueryService {
 	public Page<OrderResponseDTO> findOrderList(User user, Pageable pageable) {
 
 		// 주문 단위 페이징
-		Page<OrderHeaderRow> orderHeaders = orderRepository.findOrderHeaders(user, pageable);
+		Page<OrderHeaderRow> orderHeaders = orderQueryRepository.findOrderHeaders(user, pageable);
 		List<OrderHeaderRow> headers = orderHeaders.getContent();
 		if (headers.isEmpty()) {
 			return new PageImpl<>(List.of(), pageable, orderHeaders.getTotalElements());
@@ -68,7 +69,7 @@ public class OrderQueryService {
 			.map(OrderHeaderRow::orderId)
 			.toList();
 
-		List<OrderItemRow> orderItemRows = orderProductRepository.findOrderItemsByOrderIds(orderIds);
+		List<OrderItemRow> orderItemRows = orderQueryRepository.findOrderItemsByOrderIds(orderIds);
 
 
 		// 이미지 조회
@@ -128,7 +129,7 @@ public class OrderQueryService {
 		if (cond.getEndDate() != null) {
 			end = cond.getEndDate().atTime(LocalTime.MAX);
 		}
-		Page<AdminOrderRow> rows = orderRepository.searchAdminOrders(cond.getKeyword(), start, end,
+		Page<AdminOrderRow> rows = orderQueryRepository.searchAdminOrders(cond.getKeyword(), start, end,
 			cond.getOrderStatus(), pageable);
 		Map<Long, PaymentInfoReader.PaymentInfo> paymentInfos = paymentInfoReader.findByOrderIds(
 			rows.map(AdminOrderRow::orderId).getContent());

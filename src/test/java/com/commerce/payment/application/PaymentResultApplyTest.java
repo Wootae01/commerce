@@ -31,8 +31,8 @@ import com.commerce.auth.application.SecurityUtil;
 import com.commerce.config.IntegrationTest;
 import com.commerce.order.domain.Orders;
 import com.commerce.order.application.dto.OrderCreateRequestDTO;
-import com.commerce.order.infra.OrderProductRepository;
-import com.commerce.order.infra.OrderRepository;
+import com.commerce.order.infra.JpaOrderProductRepository;
+import com.commerce.order.infra.JpaOrderRepository;
 import com.commerce.order.application.OrderCommandService;
 import com.commerce.payment.domain.Payment;
 import com.commerce.payment.infra.TossPaymentResponse;
@@ -57,8 +57,8 @@ class PaymentResultApplyTest {
 
 	@Autowired PaymentTxService paymentTxService;
 	@Autowired OrderCommandService orderCommandService;
-	@Autowired OrderRepository orderRepository;
-	@Autowired OrderProductRepository orderProductRepository;
+	@Autowired JpaOrderRepository orderRepository;
+	@Autowired JpaOrderProductRepository orderProductRepository;
 	@Autowired ProductRepository productRepository;
 	@Autowired ProductOptionRepository productOptionRepository;
 	@Autowired UserRepository userRepository;

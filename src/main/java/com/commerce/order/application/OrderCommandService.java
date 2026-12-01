@@ -15,9 +15,9 @@ import com.commerce.order.domain.Orders;
 import com.commerce.order.domain.row.OrderCartProductRow;
 import com.commerce.order.application.dto.OrderCreateRequestDTO;
 import com.commerce.order.domain.row.OrderProductRow;
-import com.commerce.order.infra.OrderCartProductJdbcRepository;
-import com.commerce.order.infra.OrderProductJdbcRepository;
-import com.commerce.order.infra.OrderRepository;
+import com.commerce.order.domain.OrderCartProductRepository;
+import com.commerce.order.domain.OrderProductRepository;
+import com.commerce.order.domain.OrderRepository;
 import com.commerce.product.domain.Product;
 import com.commerce.product.domain.ProductOption;
 import com.commerce.product.application.ProductQueryService;
@@ -37,8 +37,8 @@ public class OrderCommandService {
 	private final OrderRepository orderRepository;
 	private final CartProductRepository cartProductRepository;
 	private final ProductQueryService productQueryService;
-	private final OrderProductJdbcRepository orderProductJdbcRepository;
-	private final OrderCartProductJdbcRepository orderCartProductJdbcRepository;
+	private final OrderProductRepository orderProductRepository;
+	private final OrderCartProductRepository orderCartProductRepository;
 
 	// 관리자 주문 상태 변경: 배송 흐름으로 한 단계씩만. 하나라도 허용되지 않으면 예외로 전부 롤백
 	@Transactional
@@ -111,7 +111,7 @@ public class OrderCommandService {
 				draft.unitPrice(), draft.quantity()))
 			.toList();
 		try {
-			orderProductJdbcRepository.batchInsert(rows);
+			orderProductRepository.batchInsert(rows);
 		} catch (DataAccessException e) {
 			log.error("주문 상품 batch insert 실패: orderId={}, productCount={}", order.getId(), rows.size(), e);
 			throw new ApiException(GeneralResponseCode.ORDER_CREATE_FAILED);
@@ -125,7 +125,7 @@ public class OrderCommandService {
 			.map(cartProduct -> new OrderCartProductRow(order.getId(), cartProduct.getId()))
 			.toList();
 		try {
-			orderCartProductJdbcRepository.batchInsert(rows);
+			orderCartProductRepository.batchInsert(rows);
 		} catch (DataAccessException e) {
 			log.error("장바구니 연결 batch insert 실패: orderId={}, cartProductCount={}", order.getId(), rows.size(), e);
 			throw new ApiException(GeneralResponseCode.ORDER_CREATE_FAILED);
