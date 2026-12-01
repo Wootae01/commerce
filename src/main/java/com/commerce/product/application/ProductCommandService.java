@@ -30,6 +30,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static com.commerce.product.application.ProductCachePolicy.FEATURED_KEY;
+import static com.commerce.product.application.ProductCachePolicy.PREFIX_POPULAR_KEY;
 
 /**
  * 상품 변경. 등록·수정·삭제와 이미지 파일 처리, 홈 노출 상품 변경을 맡는다.
@@ -64,6 +65,12 @@ public class ProductCommandService {
                     }
                 }
         );
+    }
+
+    // 홈 캐시(홈 노출 상품 + 인기 상품 전부)를 지운다. 지운 키 개수를 돌려준다
+    public long clearHomeCache() {
+        long deleted = cacheTemplate.delete(FEATURED_KEY) ? 1 : 0;
+        return deleted + cacheTemplate.deleteByPrefix(PREFIX_POPULAR_KEY);
     }
 
     // 삭제된 상품은 없는 상품으로 본다.
