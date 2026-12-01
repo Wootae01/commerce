@@ -3,7 +3,6 @@ package com.commerce.order.application.dto;
 import java.time.LocalDateTime;
 
 import com.commerce.order.domain.OrderStatus;
-import com.commerce.global.domain.PaymentType;
 import com.commerce.order.application.row.AdminOrderRow;
 
 import lombok.AccessLevel;
@@ -28,12 +27,13 @@ public class AdminOrderListResponseDTO {
 	private int finalPrice;
 	private OrderStatus orderStatus;
 
-	public static AdminOrderListResponseDTO from(AdminOrderRow row) {
+	// paymentMethod: 화면에 보일 결제 수단("카드", 결제 전이면 "기타")
+	public static AdminOrderListResponseDTO from(AdminOrderRow row, String paymentMethod) {
 		return AdminOrderListResponseDTO.builder()
 			.id(row.orderId())
 			.buyerName(row.buyerName())
 			.orderPhone(row.receiverPhone())
-			.paymentType(PaymentType.textOf(row.paymentType()))
+			.paymentType(paymentMethod)
 			.orderDate(row.orderDate())
 			.orderNumber(row.orderNumber())
 			.orderStatus(row.orderStatus())

@@ -1,4 +1,4 @@
-package com.commerce.global.domain;
+package com.commerce.payment.domain;
 
 public enum PaymentType {
     CARD("카드"),

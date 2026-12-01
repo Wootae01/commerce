@@ -22,6 +22,7 @@ import com.commerce.global.domain.ApiException;
 import com.commerce.order.domain.OrderProduct;
 import com.commerce.order.domain.Orders;
 import com.commerce.order.application.dto.OrderDetailResponseDTO;
+import com.commerce.order.application.row.AdminOrderRow;
 import com.commerce.order.application.row.OrderHeaderRow;
 import com.commerce.order.application.row.OrderItemRow;
 import com.commerce.order.application.dto.OrderProductResponseDTO;
@@ -117,7 +118,7 @@ public class OrderQueryService {
 		return new PageImpl<>(result, pageable, orderHeaders.getTotalElements());
 	}
 
-	// 관리자 주문 검색
+	// 관리자 주문 검색. 결제 수단은 결제 쪽에서 한 페이지 분을 한 번에 받아 붙인다
 	public Page<AdminOrderListResponseDTO> getOrderList(AdminOrderSearchCond cond, Pageable pageable) {
 		LocalDateTime start = null;
 		LocalDateTime end = null;
@@ -127,9 +128,11 @@ public class OrderQueryService {
 		if (cond.getEndDate() != null) {
 			end = cond.getEndDate().atTime(LocalTime.MAX);
 		}
-		return orderRepository.searchAdminOrders(cond.getKeyword(), start, end,
-			cond.getOrderStatus(), pageable)
-			.map(AdminOrderListResponseDTO::from);
+		Page<AdminOrderRow> rows = orderRepository.searchAdminOrders(cond.getKeyword(), start, end,
+			cond.getOrderStatus(), pageable);
+		Map<Long, PaymentInfoReader.PaymentInfo> paymentInfos = paymentInfoReader.findByOrderIds(
+			rows.map(AdminOrderRow::orderId).getContent());
+		return rows.map(row -> AdminOrderListResponseDTO.from(row, paymentInfos.get(row.orderId()).paymentMethod()));
 	}
 
 	// 타인의 주문번호로 요청하는 경우를 막기 위해 주문 소유자를 검증한다.
@@ -161,7 +164,7 @@ public class OrderQueryService {
 	// 구매자 주문 상세(화면·API)
 	public OrderDetailResponseDTO getMyOrderDetail(String orderNumber, User user) {
 		Orders order = findMyOrder(orderNumber, user.getId());
-		PaymentInfoReader.PaymentInfo paymentInfo = paymentInfoReader.findByOrderId(order.getId()).orElse(null);
+		PaymentInfoReader.PaymentInfo paymentInfo = paymentInfoReader.findByOrderId(order.getId());
 		return orderMapper.toOrderDetailResponseDTO(order, paymentInfo, user);
 	}
 }

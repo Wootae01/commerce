@@ -17,7 +17,7 @@ import org.springframework.data.domain.PageRequest;
 import com.commerce.order.application.dto.AdminOrderListResponseDTO;
 import com.commerce.order.application.dto.AdminOrderSearchCond;
 import com.commerce.order.domain.OrderStatus;
-import com.commerce.global.domain.PaymentType;
+import com.commerce.payment.domain.PaymentType;
 import com.commerce.order.domain.Orders;
 import com.commerce.order.application.dto.OrderDetailResponseDTO;
 import com.commerce.payment.application.dto.PayConfirmDTO;

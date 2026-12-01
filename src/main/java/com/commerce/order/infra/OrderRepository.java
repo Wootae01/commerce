@@ -77,14 +77,13 @@ public interface OrderRepository extends JpaRepository<Orders, Long> {
 	""")
 	Optional<Orders> findByOrderNumberWithProduct(@Param("orderNumber") String orderNumber);
 
-	// 결제 수단은 Payment에 있어 함께 조인한다(결제 전 주문은 Payment가 없으므로 left join)
+	// 관리자 주문 목록. 결제 수단은 여기서 조인하지 않고 결제 쪽(PaymentInfoReader)에서 따로 받는다
 	@Query(value = """
 		select new com.commerce.order.application.row.AdminOrderRow(
-			o.id, o.orderNumber, o.createdAt, u.name, p.paymentType, o.receiverPhone, o.amount.finalPrice, o.orderStatus
+			o.id, o.orderNumber, o.createdAt, u.name, o.receiverPhone, o.amount.finalPrice, o.orderStatus
 		)
 		from Orders o
 		join o.user u
-		left join Payment p on p.order = o
 		where (:orderStatus is null or o.orderStatus = :orderStatus)
 		and (:keyword is null
 			or o.orderNumber like concat('%', :keyword, '%')

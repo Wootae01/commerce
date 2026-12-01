@@ -4,7 +4,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 import com.commerce.order.domain.OrderStatus;
-import com.commerce.global.domain.PaymentType;
+import com.commerce.payment.domain.PaymentType;
 import com.commerce.order.domain.Orders;
 import com.commerce.payment.domain.Payment;
 
