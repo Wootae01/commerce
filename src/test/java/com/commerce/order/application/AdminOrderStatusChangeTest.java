@@ -17,7 +17,7 @@ import com.commerce.global.domain.ApiException;
 import com.commerce.config.IntegrationTest;
 import com.commerce.order.domain.OrderAmount;
 import com.commerce.order.domain.Orders;
-import com.commerce.order.infra.OrderRepository;
+import com.commerce.order.infra.JpaOrderRepository;
 import com.commerce.user.domain.User;
 import com.commerce.user.infra.UserRepository;
 
@@ -30,7 +30,7 @@ import com.commerce.user.infra.UserRepository;
 class AdminOrderStatusChangeTest {
 
 	@Autowired OrderCommandService orderCommandService;
-	@Autowired OrderRepository orderRepository;
+	@Autowired JpaOrderRepository orderRepository;
 	@Autowired UserRepository userRepository;
 
 	private User user;

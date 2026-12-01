@@ -7,7 +7,7 @@ import com.commerce.product.domain.ProductSortType;
 import com.commerce.global.domain.ApiException;
 import com.commerce.global.domain.FileStorage;
 import com.commerce.global.infra.CacheTemplate;
-import com.commerce.order.infra.OrderProductRepository;
+import com.commerce.order.application.OrderQueryRepository;
 import com.commerce.product.domain.Product;
 import com.commerce.product.domain.ProductOption;
 import com.commerce.product.application.row.ProductHomeDTO;
@@ -41,7 +41,7 @@ import static com.commerce.product.application.ProductCachePolicy.*;
 public class ProductQueryService {
 
     private final ProductRepository productRepository;
-    private final OrderProductRepository orderProductRepository;
+    private final OrderQueryRepository orderQueryRepository;
     private final ProductOptionRepository productOptionRepository;
 
     private final CacheTemplate cacheTemplate;
@@ -93,7 +93,7 @@ public class ProductQueryService {
                 new TypeReference<List<ProductHomeDTO>>() {},
                 () -> {
                     // 인기 상품 조회
-                    List<ProductSoldRow> popularProducts = orderProductRepository.findPopularProducts(
+                    List<ProductSoldRow> popularProducts = orderQueryRepository.findPopularProducts(
                             statuses, since, PageRequest.of(0, limit));
 
                     // 상품 id만 뽑고

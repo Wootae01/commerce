@@ -12,7 +12,7 @@ controller/service/repository로만 나누던 때는 서비스가 JPA·JDBC·토
 - 거꾸로 알아야 할 때는 **필요한 쪽의 application에 인터페이스를 두고, 정보를 가진 쪽이 구현한다.** 예: 주문 상세가 결제 수단을 보여 줘야 하지만 order는 payment를 모르므로, `order.application.PaymentInfoReader`를 payment의 `PaymentInfoReaderImpl`이 구현한다(#76).
 
 **저장소** (적용은 #78~#81)
-- aggregate 저장·조회는 domain의 `XxxRepository`, 화면용 조회(Row 반환)는 application의 `XxxQueryRepository`로 나눈다. infra의 `JpaXxxRepository extends JpaRepository, XxxRepository, XxxQueryRepository` 하나가 둘 다 구현한다.
+- aggregate 저장·조회는 domain의 `XxxRepository`, 화면용 조회(Row 반환)는 application의 `XxxQueryRepository`로 나눈다. 구현은 infra의 Spring Data 인터페이스로, 저장은 `JpaXxxRepository extends JpaRepository, XxxRepository`, 조회는 `JpaXxxQueryRepository extends Repository, XxxQueryRepository`로 따로 둔다(구현 클래스는 없다). 조회를 따로 두면 빈이 나뉘어 조회만 가짜로 바꿀 수 있고, 조회 쪽에 save·delete가 아예 없다(#78). `@Query`·`@Lock`은 infra에서 다시 선언한다.
 - JDBC가 필요한 곳(batch INSERT, 재고 차감)은 Spring Data fragment(`XxxImpl`)로 같은 인터페이스 뒤에 둔다.
 - Row는 저장소가 주고받는 쿼리 모양이다. 위치는 그 타입이 나오는 인터페이스를 따른다. 조회 결과는 `application/row`, batch INSERT·UPDATE 입력은 `domain/row`.
 - 엔티티는 JPA 어노테이션을 단 채 domain에 둔다. 매핑 전용 클래스를 따로 두는 비용이 얻는 것보다 크다.
@@ -36,6 +36,7 @@ controller/service/repository로만 나누던 때는 서비스가 JPA·JDBC·토
   - product→order: 인기 상품과 판매량순 검색이 order 저장소와 `OrderStatus`를 쓴다 → #43
   - user↔auth: 사용자 컨트롤러가 `SecurityUtil.getCurrentUser()`(auth)를 쓰는데, 그 메서드가 `UserService`(user)로 사용자를 찾는다. 네이버 로그인도 사용자 저장소를 쓴다(auth→user). 클래스 사이 순환은 아니지만 모듈 사이 순환이다 → #81
   - application과 다른 모듈이 infra(JPA 저장소, 토스 클라이언트, Redis)를 바로 쓴다 → #78~#81
-  - order 쿼리가 JPQL 문자열로 `Payment`를 조인한다(관리자 주문 검색, 판매량). import는 없지만 숨은 의존이다. `PaymentType`은 이 때문에 임시로 `global.domain`에 있다 → #78
+  - order 쿼리(인기 상품)와 product 쿼리(판매량순 검색)가 JPQL 문자열로 `Payment`를 조인한다. import는 없지만 숨은 의존이다 → #43
+- **관리자 주문 목록의 결제 수단은 조인하지 않고 `PaymentInfoReader`로 한 페이지 분을 받아 붙인다(#78).** 조인하려면 order가 `Payment`와 결제 수단 타입을 알아야 했다. 그 대가로 결제 수단 필터를 뺐다(옵션 두 개뿐이고 쓰이지 않았다). 다시 필요하면 결제 내역 화면(payment)에서 거르거나, 승인할 때 주문에 결제 수단을 적어 둔다. `PaymentType`은 `payment.domain`에 있다.
   - 다른 모듈의 aggregate를 객체로 참조한다(`Orders → User`, `OrderProduct → Product`, `Payment → Orders` 등). 목표는 ID 참조지만 #69 범위 밖이다.
 - **규칙은 ArchUnit 테스트로 막는다(#82).** 위 예외가 정리된 뒤에 넣는다.

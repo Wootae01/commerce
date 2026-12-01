@@ -39,8 +39,8 @@ import com.commerce.order.application.dto.OrderCreateRequestDTO;
 import com.commerce.payment.application.dto.PayConfirmDTO;
 import com.commerce.cart.infra.CartProductRepository;
 import com.commerce.cart.infra.CartRepository;
-import com.commerce.order.infra.OrderProductRepository;
-import com.commerce.order.infra.OrderRepository;
+import com.commerce.order.infra.JpaOrderProductRepository;
+import com.commerce.order.infra.JpaOrderRepository;
 import com.commerce.product.infra.ProductRepository;
 import com.commerce.product.infra.ProductOptionRepository;
 import com.commerce.user.infra.UserRepository;
@@ -67,9 +67,9 @@ class PaymentFacadeTest {
 	@Autowired
 	private OrderCommandService orderCommandService;
 	@Autowired
-	private OrderRepository orderRepository;
+	private JpaOrderRepository orderRepository;
 	@Autowired
-	private OrderProductRepository orderProductRepository;
+	private JpaOrderProductRepository orderProductRepository;
 
 	@Autowired ProductRepository productRepository;
 	@Autowired ProductOptionRepository productOptionRepository;

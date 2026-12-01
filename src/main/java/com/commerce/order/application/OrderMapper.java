@@ -13,7 +13,6 @@ import com.commerce.order.domain.Orders;
 import com.commerce.order.application.PaymentInfoReader.PaymentInfo;
 import com.commerce.product.domain.Product;
 import com.commerce.user.domain.User;
-import com.commerce.global.domain.PaymentType;
 import com.commerce.product.application.ProductImageUtil;
 
 import lombok.RequiredArgsConstructor;
@@ -108,7 +107,6 @@ public class OrderMapper {
 		return list;
 	}
 
-	// paymentInfo는 결제를 시도하지 않은 주문이면 null. 결제 수단은 승인돼야, 실패 이유는 결제 실패해야 채워진다
 	public OrderDetailResponseDTO toOrderDetailResponseDTO(Orders order, PaymentInfo paymentInfo, User user) {
 		return OrderDetailResponseDTO.builder()
 			.orderNumber(order.getOrderNumber())
@@ -130,9 +128,9 @@ public class OrderMapper {
 			.orderItems(toOrderItemDTOFromOrder(order.getOrderProducts()))
 			.orderPrice(OrderPriceDTO.of(order.getProductsTotal(), order.getAmount()))
 			.paymentInfo(OrderDetailResponseDTO.PaymentInfo.builder()
-				.paymentMethod(PaymentType.textOf(paymentInfo == null ? null : paymentInfo.paymentType()))
+				.paymentMethod(paymentInfo.paymentMethod())
 				.orderStatus(order.getOrderStatus().getText())
-				.failureMessage(paymentInfo == null ? null : paymentInfo.failureMessage())
+				.failureMessage(paymentInfo.failureMessage())
 				.build())
 			.build();
 	}

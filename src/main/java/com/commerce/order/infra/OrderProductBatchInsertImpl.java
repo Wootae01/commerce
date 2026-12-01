@@ -4,15 +4,13 @@ import java.util.Comparator;
 import java.util.List;
 
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
 
 import com.commerce.order.domain.row.OrderProductRow;
 
 import lombok.RequiredArgsConstructor;
 
-@Repository
 @RequiredArgsConstructor
-public class OrderProductJdbcRepository {
+public class OrderProductBatchInsertImpl implements OrderProductBatchInsert {
 
 	private final JdbcTemplate jdbcTemplate;
 
@@ -20,6 +18,7 @@ public class OrderProductJdbcRepository {
 	 * 주문 상품 행을 넣을 때 MySQL은 FK 확인으로 옵션 행에 S락을 잡는다. 결제 재고 차감은 같은 옵션 행에 optionId 오름차순으로 X락을 잡는다.
 	 * 넣는 순서가 이와 다르면 두 트랜잭션이 락을 엇갈려 잡아 데드락이 난다. 그래서 부르는 쪽에 맡기지 않고 여기서 optionId 오름차순으로 넣는다.
 	 */
+	@Override
 	public void batchInsert(List<OrderProductRow> rows) {
 
 		String sql = """

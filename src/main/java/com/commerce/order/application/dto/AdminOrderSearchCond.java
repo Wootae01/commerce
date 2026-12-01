@@ -5,7 +5,6 @@ import java.time.LocalDate;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import com.commerce.order.domain.OrderStatus;
-import com.commerce.global.domain.PaymentType;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -22,5 +21,4 @@ public class AdminOrderSearchCond {
 	private LocalDate endDate;       // yyyy-MM-dd
 
 	private OrderStatus orderStatus;
-	private PaymentType paymentType;
 }

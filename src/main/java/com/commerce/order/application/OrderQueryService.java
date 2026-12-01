@@ -22,12 +22,13 @@ import com.commerce.global.domain.ApiException;
 import com.commerce.order.domain.OrderProduct;
 import com.commerce.order.domain.Orders;
 import com.commerce.order.application.dto.OrderDetailResponseDTO;
+import com.commerce.order.application.row.AdminOrderRow;
 import com.commerce.order.application.row.OrderHeaderRow;
 import com.commerce.order.application.row.OrderItemRow;
 import com.commerce.order.application.dto.OrderProductResponseDTO;
 import com.commerce.order.application.dto.OrderResponseDTO;
-import com.commerce.order.infra.OrderProductRepository;
-import com.commerce.order.infra.OrderRepository;
+import com.commerce.order.domain.OrderProductRepository;
+import com.commerce.order.domain.OrderRepository;
 import com.commerce.product.application.ProductQueryService;
 import com.commerce.user.domain.User;
 
@@ -45,6 +46,7 @@ public class OrderQueryService {
 
 	private final OrderRepository orderRepository;
 	private final OrderProductRepository orderProductRepository;
+	private final OrderQueryRepository orderQueryRepository;
 	private final ProductQueryService productQueryService;
 	private final OrderMapper orderMapper;
 	private final PaymentInfoReader paymentInfoReader;
@@ -56,7 +58,7 @@ public class OrderQueryService {
 	public Page<OrderResponseDTO> findOrderList(User user, Pageable pageable) {
 
 		// 주문 단위 페이징
-		Page<OrderHeaderRow> orderHeaders = orderRepository.findOrderHeaders(user, pageable);
+		Page<OrderHeaderRow> orderHeaders = orderQueryRepository.findOrderHeaders(user, pageable);
 		List<OrderHeaderRow> headers = orderHeaders.getContent();
 		if (headers.isEmpty()) {
 			return new PageImpl<>(List.of(), pageable, orderHeaders.getTotalElements());
@@ -67,7 +69,7 @@ public class OrderQueryService {
 			.map(OrderHeaderRow::orderId)
 			.toList();
 
-		List<OrderItemRow> orderItemRows = orderProductRepository.findOrderItemsByOrderIds(orderIds);
+		List<OrderItemRow> orderItemRows = orderQueryRepository.findOrderItemsByOrderIds(orderIds);
 
 
 		// 이미지 조회
@@ -117,7 +119,7 @@ public class OrderQueryService {
 		return new PageImpl<>(result, pageable, orderHeaders.getTotalElements());
 	}
 
-	// 관리자 주문 검색
+	// 관리자 주문 검색. 결제 수단은 결제 쪽에서 한 페이지 분을 한 번에 받아 붙인다
 	public Page<AdminOrderListResponseDTO> getOrderList(AdminOrderSearchCond cond, Pageable pageable) {
 		LocalDateTime start = null;
 		LocalDateTime end = null;
@@ -127,9 +129,11 @@ public class OrderQueryService {
 		if (cond.getEndDate() != null) {
 			end = cond.getEndDate().atTime(LocalTime.MAX);
 		}
-		return orderRepository.searchAdminOrders(cond.getKeyword(), start, end,
-			cond.getOrderStatus(), cond.getPaymentType(), pageable)
-			.map(AdminOrderListResponseDTO::from);
+		Page<AdminOrderRow> rows = orderQueryRepository.searchAdminOrders(cond.getKeyword(), start, end,
+			cond.getOrderStatus(), pageable);
+		Map<Long, PaymentInfoReader.PaymentInfo> paymentInfos = paymentInfoReader.findByOrderIds(
+			rows.map(AdminOrderRow::orderId).getContent());
+		return rows.map(row -> AdminOrderListResponseDTO.from(row, paymentInfos.get(row.orderId()).paymentMethod()));
 	}
 
 	// 타인의 주문번호로 요청하는 경우를 막기 위해 주문 소유자를 검증한다.
@@ -161,7 +165,7 @@ public class OrderQueryService {
 	// 구매자 주문 상세(화면·API)
 	public OrderDetailResponseDTO getMyOrderDetail(String orderNumber, User user) {
 		Orders order = findMyOrder(orderNumber, user.getId());
-		PaymentInfoReader.PaymentInfo paymentInfo = paymentInfoReader.findByOrderId(order.getId()).orElse(null);
+		PaymentInfoReader.PaymentInfo paymentInfo = paymentInfoReader.findByOrderId(order.getId());
 		return orderMapper.toOrderDetailResponseDTO(order, paymentInfo, user);
 	}
 }

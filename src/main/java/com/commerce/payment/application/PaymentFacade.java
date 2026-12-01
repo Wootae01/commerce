@@ -1,7 +1,7 @@
 package com.commerce.payment.application;
 
 import com.commerce.order.domain.OrderStatus;
-import com.commerce.global.domain.PaymentType;
+import com.commerce.payment.domain.PaymentType;
 import com.commerce.global.domain.GeneralResponseCode;
 import com.commerce.global.domain.ApiException;
 import com.commerce.order.domain.Orders;

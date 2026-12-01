@@ -37,9 +37,8 @@ public class AdminOrderController {
 	@GetMapping
 	public String orderList(AdminOrderSearchCond cond, @RequestParam(defaultValue = "0") int page, Model model) {
 		page = Math.max(page, 0);
-		log.info("search cond => keyword={}, status={}, paymentType={}, start={}, end={}",
-			cond.getKeyword(), cond.getOrderStatus(), cond.getPaymentType(),
-			cond.getStartDate(), cond.getEndDate());
+		log.info("search cond => keyword={}, status={}, start={}, end={}",
+			cond.getKeyword(), cond.getOrderStatus(), cond.getStartDate(), cond.getEndDate());
 
 		int size = 20; // page size
 		Page<AdminOrderListResponseDTO> pageOrder = orderQueryService.getOrderList(cond, PageRequest.of(page, size));
@@ -87,10 +86,6 @@ public class AdminOrderController {
 		if (cond.getOrderStatus() != null) {
 			parts.add("orderStatus=" + cond.getOrderStatus().name());
 		}
-		if (cond.getPaymentType() != null) {
-			parts.add("paymentType=" + cond.getPaymentType().name());
-		}
-
 		return String.join("&", parts);
 	}
 
