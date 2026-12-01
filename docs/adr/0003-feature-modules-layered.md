@@ -8,16 +8,17 @@ controller/service/repository로만 나누던 때는 서비스가 JPA·JDBC·토
 
 **모듈 사이**
 - 다른 모듈은 `application`·`domain`까지만 참조한다. `presentation`·`infra`는 참조하지 않는다.
-- 순환은 금지한다. 방향은 `payment → order → cart → product`, `order·cart → user`, `auth → user·admin`, `admin → product`(상품 캐시 비우기)이고, 컨트롤러는 현재 사용자를 찾으려고 `auth`를 쓴다.
+- 순환은 금지한다. 방향은 `payment → order → cart → product`, `order·cart → user`, `auth → user·admin`, `admin → product`(상품 캐시 비우기)이다.
+- 컨트롤러는 현재 사용자를 user의 `CurrentUserService`로 찾는다. username만 필요하면(감사 필드, soft delete) global의 `CurrentUsername`을 쓴다. `CurrentUsername`은 auth의 로그인 객체를 모르고, 로그인 객체가 global의 `LoginPrincipal`을 구현한다(#81). auth가 로그인할 때 사용자를 만드니 user가 auth를 알면 순환이다.
 - 거꾸로 알아야 할 때는 **필요한 쪽의 application에 인터페이스를 두고, 정보를 가진 쪽이 구현한다.** 예: 주문 상세가 결제 수단을 보여 줘야 하지만 order는 payment를 모르므로, `order.application.PaymentInfoReader`를 payment의 `PaymentInfoReaderImpl`이 구현한다(#76).
 
-**저장소** (적용은 #78~#81)
+**저장소** (#78~#81)
 - aggregate 저장·조회는 domain의 `XxxRepository`, 화면용 조회(Row 반환)는 application의 `XxxQueryRepository`로 나눈다. 구현은 infra의 Spring Data 인터페이스로, 저장은 `JpaXxxRepository extends JpaRepository, XxxRepository`, 조회는 `JpaXxxQueryRepository extends Repository, XxxQueryRepository`로 따로 둔다(구현 클래스는 없다). 조회를 따로 두면 빈이 나뉘어 조회만 가짜로 바꿀 수 있고, 조회 쪽에 save·delete가 아예 없다(#78). `@Query`·`@Lock`은 infra에서 다시 선언한다.
 - JDBC가 필요한 곳(batch INSERT, 재고 차감)은 Spring Data fragment(`XxxImpl`)로 같은 인터페이스 뒤에 둔다.
 - Row는 저장소가 주고받는 쿼리 모양이다. 위치는 그 타입이 나오는 인터페이스를 따른다. 조회 결과는 `application/row`, batch INSERT·UPDATE 입력은 `domain/row`.
 - 엔티티는 JPA 어노테이션을 단 채 domain에 둔다. 매핑 전용 클래스를 따로 두는 비용이 얻는 것보다 크다.
 
-**외부 기술**: 토스는 application의 `PaymentGateway`, 캐시는 Redis를 모르는 인터페이스로 두고 구현은 infra에 둔다(#79, #80). PG 응답의 해석(결제 상태, 오류 응답 분류, 결제 수단, 승인 시각)은 infra(`TossPaymentClient`)가 하고, application은 우리 분류(`PgStatus`, `PgApiException.Kind`)로만 분기한다. 같은 오류 응답도 승인·취소에서 분류가 다를 수 있어 분류는 요청 종류별로 한다. PG를 바꾸면 infra만 새로 쓴다.
+**외부 기술**: 토스는 application의 `PaymentGateway`, 캐시는 Redis를 모르는 인터페이스(`CacheTemplate`)로 두고 구현은 infra에 둔다(#79, #80). 관리자 캐시 비우기도 `CacheTemplate`을 쓴다(#81). PG 응답의 해석(결제 상태, 오류 응답 분류, 결제 수단, 승인 시각)은 infra(`TossPaymentClient`)가 하고, application은 우리 분류(`PgStatus`, `PgApiException.Kind`)로만 분기한다. 같은 오류 응답도 승인·취소에서 분류가 다를 수 있어 분류는 요청 종류별로 한다. PG를 바꾸면 infra만 새로 쓴다.
 
 **DTO**: 서비스 파라미터·반환에 나오면 `application/dto`, 컨트롤러만 쓰면 `presentation/dto`. Mapper는 쓰는 쪽을 따른다. 하위 패키지는 `dto/`·`row/`만 둔다.
 
@@ -34,8 +35,6 @@ controller/service/repository로만 나누던 때는 서비스가 JPA·JDBC·토
 - **패키지를 옮기기 전에 작은 순환을 먼저 끊었다(#77 준비 커밋).** User가 auth의 OAuth 응답 타입을 받던 것을 값으로 바꿨고, 읽는 곳 없이 product→admin 순환만 만들던 `Product.admin`을 지웠다(등록자는 `created_by`에 남는다. `V7__drop_product_admin_id.sql`). `CacheTemplate`이 상품 캐시 정책에서 가져다 쓰던 재시도 상수는 `CacheTemplate` 안으로 옮겼다.
 - **알려진 예외(아직 규칙을 어기는 곳)**
   - product→order: 인기 상품과 판매량순 검색이 order 저장소와 `OrderStatus`를 쓴다 → #43
-  - user↔auth: 사용자 컨트롤러가 `SecurityUtil.getCurrentUser()`(auth)를 쓰는데, 그 메서드가 `UserService`(user)로 사용자를 찾는다. 네이버 로그인도 사용자 저장소를 쓴다(auth→user). 클래스 사이 순환은 아니지만 모듈 사이 순환이다 → #81
-  - application과 다른 모듈이 infra(JPA 저장소, 토스 클라이언트, Redis)를 바로 쓴다 → #78~#81
   - order 쿼리(인기 상품)와 product 쿼리(판매량순 검색)가 JPQL 문자열로 `Payment`를 조인한다. import는 없지만 숨은 의존이다 → #43
 - **관리자 주문 목록의 결제 수단은 조인하지 않고 `PaymentInfoReader`로 한 페이지 분을 받아 붙인다(#78).** 조인하려면 order가 `Payment`와 결제 수단 타입을 알아야 했다. 그 대가로 결제 수단 필터를 뺐다(옵션 두 개뿐이고 쓰이지 않았다). 다시 필요하면 결제 내역 화면(payment)에서 거르거나, 승인할 때 주문에 결제 수단을 적어 둔다. `PaymentType`은 `payment.domain`에 있다.
   - 다른 모듈의 aggregate를 객체로 참조한다(`Orders → User`, `OrderProduct → Product`, `Payment → Orders` 등). 목표는 ID 참조지만 #69 범위 밖이다.

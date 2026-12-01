@@ -16,12 +16,12 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.wiremock.spring.EnableWireMock;
 
-import com.commerce.cart.infra.CartProductRepository;
-import com.commerce.cart.infra.CartRepository;
+import com.commerce.cart.infra.JpaCartProductRepository;
+import com.commerce.cart.infra.JpaCartRepository;
 import com.commerce.order.domain.OrderStatus;
 import com.commerce.order.domain.OrderType;
 import com.commerce.global.domain.RoleType;
-import com.commerce.auth.application.SecurityUtil;
+import com.commerce.user.application.CurrentUserService;
 import com.commerce.config.IntegrationTest;
 import com.commerce.order.domain.Orders;
 import com.commerce.order.application.dto.OrderCreateRequestDTO;
@@ -38,7 +38,7 @@ import com.commerce.product.infra.JpaProductOptionRepository;
 import com.commerce.product.infra.ProductOptionStockUpdateImpl;
 import com.commerce.product.infra.JpaProductRepository;
 import com.commerce.user.domain.User;
-import com.commerce.user.infra.UserRepository;
+import com.commerce.user.infra.JpaUserRepository;
 
 /**
  * 결제 확정·보정 통합 테스트의 공통 설정과 준비 코드.
@@ -66,13 +66,13 @@ public abstract class PaymentIntegrationTestSupport {
 	@Autowired protected JpaOrderProductRepository orderProductRepository;
 	@Autowired protected JpaProductRepository productRepository;
 	@Autowired protected JpaProductOptionRepository productOptionRepository;
-	@Autowired protected UserRepository userRepository;
-	@Autowired protected CartRepository cartRepository;
-	@Autowired protected CartProductRepository cartProductRepository;
+	@Autowired protected JpaUserRepository userRepository;
+	@Autowired protected JpaCartRepository cartRepository;
+	@Autowired protected JpaCartProductRepository cartProductRepository;
 	@Autowired protected JdbcTemplate jdbcTemplate;
 	@Autowired protected JpaPaymentRepository paymentRepository;
 
-	@MockitoBean protected SecurityUtil securityUtil;
+	@MockitoBean protected CurrentUserService currentUserService;
 	// 재고 차감(updateOptionStock)을 가로채거나 호출 횟수를 본다. Spring Data 프록시가 아니라 진짜 메서드가 있는 fragment 구현을 spy한다
 	@MockitoSpyBean protected ProductOptionStockUpdateImpl optionStockUpdate;
 	@MockitoSpyBean protected TossPaymentClient tossPaymentClient;
@@ -92,7 +92,7 @@ public abstract class PaymentIntegrationTestSupport {
 			.role(RoleType.ROLE_USER)
 			.username("username")
 			.build());
-		when(securityUtil.getCurrentUser()).thenReturn(user);
+		when(currentUserService.getCurrentUser()).thenReturn(user);
 		userId = user.getId();
 
 		Product product = new Product();

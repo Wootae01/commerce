@@ -37,14 +37,14 @@ import com.commerce.order.domain.OrderType;
 import com.commerce.global.domain.RoleType;
 import com.commerce.order.application.dto.OrderCreateRequestDTO;
 import com.commerce.payment.application.dto.PayConfirmDTO;
-import com.commerce.cart.infra.CartProductRepository;
-import com.commerce.cart.infra.CartRepository;
+import com.commerce.cart.infra.JpaCartProductRepository;
+import com.commerce.cart.infra.JpaCartRepository;
 import com.commerce.order.infra.JpaOrderProductRepository;
 import com.commerce.order.infra.JpaOrderRepository;
 import com.commerce.product.infra.JpaProductRepository;
 import com.commerce.product.infra.JpaProductOptionRepository;
-import com.commerce.user.infra.UserRepository;
-import com.commerce.auth.application.SecurityUtil;
+import com.commerce.user.infra.JpaUserRepository;
+import com.commerce.user.application.CurrentUserService;
 import com.commerce.order.application.OrderCommandService;
 import com.commerce.cart.application.CartService;
 
@@ -75,15 +75,15 @@ class PaymentFacadeTest {
 	@Autowired JpaProductOptionRepository productOptionRepository;
 	@Autowired JpaPaymentRepository paymentRepository;
 
-	@MockitoBean SecurityUtil securityUtil;
+	@MockitoBean CurrentUserService currentUserService;
 	@Autowired
-	private UserRepository userRepository;
+	private JpaUserRepository userRepository;
 	@Autowired
 	private CartService cartService;
 	@Autowired
-	private CartRepository cartRepository;
+	private JpaCartRepository cartRepository;
 	@Autowired
-	private CartProductRepository cartProductRepository;
+	private JpaCartProductRepository cartProductRepository;
 
 	@BeforeEach
 	void stubs() {
@@ -127,7 +127,7 @@ class PaymentFacadeTest {
 			.build();
 		user = userRepository.save(user);
 
-		Mockito.when(securityUtil.getCurrentUser()).thenReturn(user);
+		Mockito.when(currentUserService.getCurrentUser()).thenReturn(user);
 
 		int stock = 100;
 		int quantity = 1;
@@ -193,7 +193,7 @@ class PaymentFacadeTest {
 			.build();
 		user = userRepository.save(user);
 
-		Mockito.when(securityUtil.getCurrentUser()).thenReturn(user);
+		Mockito.when(currentUserService.getCurrentUser()).thenReturn(user);
 
 
 		// 상품 생성
@@ -284,7 +284,7 @@ class PaymentFacadeTest {
 			.build();
 		user = userRepository.save(user);
 		Long userId = user.getId();
-		Mockito.when(securityUtil.getCurrentUser()).thenReturn(user);
+		Mockito.when(currentUserService.getCurrentUser()).thenReturn(user);
 
 		// 재고 1인 상품 생성
 		Product product = new Product();
@@ -336,7 +336,7 @@ class PaymentFacadeTest {
 			.build();
 		user = userRepository.save(user);
 		Long userId = user.getId();
-		Mockito.when(securityUtil.getCurrentUser()).thenReturn(user);
+		Mockito.when(currentUserService.getCurrentUser()).thenReturn(user);
 
 		int initialStock = 10;
 		Product product = new Product();
@@ -392,7 +392,7 @@ class PaymentFacadeTest {
 			.build();
 		user = userRepository.save(user);
 		Long userId = user.getId();
-		Mockito.when(securityUtil.getCurrentUser()).thenReturn(user);
+		Mockito.when(currentUserService.getCurrentUser()).thenReturn(user);
 
 		Product product = new Product();
 		product.update(1000, "티셔츠", "설명");

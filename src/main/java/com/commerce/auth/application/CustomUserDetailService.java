@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service;
 
 import com.commerce.auth.domain.PrincipalDetails;
 import com.commerce.admin.domain.Admin;
-import com.commerce.admin.infra.AdminRepository;
+import com.commerce.admin.domain.AdminRepository;
 
 import lombok.RequiredArgsConstructor;
 

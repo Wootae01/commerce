@@ -95,8 +95,13 @@ public class RedisCacheTemplate implements CacheTemplate {
     }
 
     @Override
-    public void delete(String cacheKey) {
-        redisCacheClient.delete(cacheKey);
+    public boolean delete(String cacheKey) {
+        return redisCacheClient.delete(cacheKey);
+    }
+
+    @Override
+    public long deleteByPrefix(String prefix) {
+        return redisCacheClient.deleteByPrefix(prefix);
     }
 
     private static void sleep(long jitter) {

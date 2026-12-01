@@ -19,7 +19,7 @@ import com.commerce.order.domain.OrderAmount;
 import com.commerce.order.domain.Orders;
 import com.commerce.order.infra.JpaOrderRepository;
 import com.commerce.user.domain.User;
-import com.commerce.user.infra.UserRepository;
+import com.commerce.user.infra.JpaUserRepository;
 
 /**
  * 관리자 주문 상태 일괄 변경 테스트
@@ -31,7 +31,7 @@ class AdminOrderStatusChangeTest {
 
 	@Autowired OrderCommandService orderCommandService;
 	@Autowired JpaOrderRepository orderRepository;
-	@Autowired UserRepository userRepository;
+	@Autowired JpaUserRepository userRepository;
 
 	private User user;
 	private int orderSeq;

@@ -15,8 +15,8 @@ import com.commerce.cart.domain.CartProduct;
 import com.commerce.product.domain.Product;
 import com.commerce.user.domain.User;
 import com.commerce.cart.application.row.CartProductDTO;
-import com.commerce.cart.infra.CartProductRepository;
-import com.commerce.cart.infra.CartRepository;
+import com.commerce.cart.domain.CartProductRepository;
+import com.commerce.cart.domain.CartRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -25,11 +25,12 @@ import lombok.RequiredArgsConstructor;
 public class CartService {
 	private final CartRepository cartRepository;
 	private final CartProductRepository cartProductRepository;
+	private final CartQueryRepository cartQueryRepository;
 	private final ProductQueryService productQueryService;
 	private final ProductImageUtil productImageUtil;
 
 	public List<CartProductDTO> getCartProductDTOS(Long cartId) {
-		List<CartProductDTO> cartRows = cartProductRepository.findCartRows(cartId);
+		List<CartProductDTO> cartRows = cartQueryRepository.findCartRows(cartId);
 		for (CartProductDTO cartRow : cartRows) {
 
 			String imageUrl = productImageUtil.getImageUrl(cartRow.getMainImageUrl());

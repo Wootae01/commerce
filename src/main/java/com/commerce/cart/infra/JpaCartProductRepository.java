@@ -1,6 +1,5 @@
 package com.commerce.cart.infra;
 
-
 import java.util.List;
 import java.util.Optional;
 
@@ -10,13 +9,17 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.commerce.cart.domain.CartProduct;
-import com.commerce.cart.application.row.CartProductDTO;
+import com.commerce.cart.domain.CartProductRepository;
+import com.commerce.user.domain.User;
 
-/**
- * 장바구니 화면·주문서에는 삭제되지 않은 장바구니 상품 중 상품과 옵션이 판매 중인 것만 보여준다.
- */
-public interface CartProductRepository extends JpaRepository<CartProduct, Long> {
+// domain CartProductRepository의 구현
+public interface JpaCartProductRepository extends JpaRepository<CartProduct, Long>, CartProductRepository {
 
+	// JpaRepository와 domain에 같은 메서드가 있어 Jpa 타입으로 부르면 모호하다. 여기서 하나로 합친다
+	@Override
+	CartProduct save(CartProduct cartProduct);
+
+	@Override
 	@Modifying
 	@Query("""
 		update CartProduct cp
@@ -26,30 +29,11 @@ public interface CartProductRepository extends JpaRepository<CartProduct, Long> 
 	int deleteSelectedFromUserCart(@Param("ids") List<Long> ids, @Param("userId") Long userId,
 		@Param("deletedBy") String deletedBy);
 
-	@Query("""
-		select new com.commerce.cart.application.row.CartProductDTO (
-			cp.id,
-			cp.isChecked,
-			cp.quantity,
-			p.price + po.additionalPrice,
-			mi.storeFileName,
-			p.name,
-			po.name
-		)
-		from CartProduct cp
-		join cp.product p
-		left join p.mainImage mi
-		join cp.productOption po
-		where cp.cart.id = :cartId
-		and cp.deletedAt is null and p.deletedAt is null and po.deletedAt is null
-		""")
-	List<CartProductDTO> findCartRows(Long cartId);
-
-	// 본인 장바구니에 담긴 상품만 조회
+	@Override
 	@Query("select cp from CartProduct cp where cp.id = :id and cp.cart.user.id = :userId and cp.deletedAt is null")
 	Optional<CartProduct> findByIdAndUserId(@Param("id") Long id, @Param("userId") Long userId);
 
-	// 주문 생성용. 상품·옵션이 삭제되었는지는 주문 쪽에서 검증해 알려준다.
+	@Override
 	@Query("""
 		select cp from CartProduct cp
 		join fetch cp.product p
@@ -61,6 +45,7 @@ public interface CartProductRepository extends JpaRepository<CartProduct, Long> 
 	List<CartProduct> findAllByIdWithProductAndUserId(@Param("cartProductIds") List<Long> cartProductIds,
 		@Param("userId") Long userId);
 
+	@Override
 	@Query("""
 		select cp from CartProduct cp
 		join fetch cp.product p
@@ -70,6 +55,7 @@ public interface CartProductRepository extends JpaRepository<CartProduct, Long> 
 		""")
 	List<CartProduct> findByCartIdWithProductAndOption(@Param("cartId") Long cartId);
 
+	@Override
 	@Query("""
 		select cp from CartProduct cp
 		join fetch cp.product p
@@ -77,5 +63,5 @@ public interface CartProductRepository extends JpaRepository<CartProduct, Long> 
 		where cp.cart.user = :user and cp.isChecked = true
 		and cp.deletedAt is null and p.deletedAt is null and po.deletedAt is null
 		""")
-	List<CartProduct> findCheckedByUser(@Param("user") com.commerce.user.domain.User user);
+	List<CartProduct> findCheckedByUser(@Param("user") User user);
 }

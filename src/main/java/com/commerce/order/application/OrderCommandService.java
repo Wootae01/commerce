@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.commerce.cart.domain.CartProduct;
-import com.commerce.cart.infra.CartProductRepository;
+import com.commerce.cart.domain.CartProductRepository;
 import com.commerce.global.domain.GeneralResponseCode;
 import com.commerce.order.domain.OrderStatus;
 import com.commerce.global.domain.ApiException;

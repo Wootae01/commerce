@@ -21,5 +21,9 @@ public interface CacheTemplate {
 	<T> List<T> execute(String cacheKey, String lockKey, long lockTtlMs, Duration ttl, TypeReference<List<T>> typeRef,
 		Supplier<List<T>> loader);
 
-	void delete(String cacheKey);
+	// 지웠으면 true
+	boolean delete(String cacheKey);
+
+	// 이 접두사로 시작하는 키를 모두 지운다. 지운 개수를 돌려준다
+	long deleteByPrefix(String prefix);
 }

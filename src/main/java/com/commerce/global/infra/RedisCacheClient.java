@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Component
@@ -43,9 +44,19 @@ public class RedisCacheClient {
         }
     }
 
-    // 캐시 삭제
-    public void delete(String cacheKey) {
-        redisTemplate.delete(cacheKey);
+    // 캐시 삭제. 지웠으면 true
+    public boolean delete(String cacheKey) {
+        return Boolean.TRUE.equals(redisTemplate.delete(cacheKey));
+    }
+
+    // 접두사로 시작하는 키를 모두 지운다. KEYS는 키 전체를 훑으므로 관리자 수동 작업에만 쓴다
+    public long deleteByPrefix(String prefix) {
+        Set<String> keys = redisTemplate.keys(prefix + "*");
+        if (keys == null || keys.isEmpty()) {
+            return 0;
+        }
+        Long deleted = redisTemplate.delete(keys);
+        return deleted != null ? deleted : 0;
     }
 
     // apply jitter

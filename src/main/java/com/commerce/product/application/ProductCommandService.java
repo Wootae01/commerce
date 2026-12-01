@@ -6,7 +6,7 @@ import com.commerce.global.domain.ApiException;
 import com.commerce.global.domain.FileStorage;
 import com.commerce.global.domain.UploadFile;
 import com.commerce.global.domain.CacheTemplate;
-import com.commerce.auth.application.SecurityUtil;
+import com.commerce.global.application.CurrentUsername;
 import com.commerce.product.domain.Image;
 import com.commerce.product.domain.Product;
 import com.commerce.product.domain.ProductOption;
@@ -30,6 +30,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static com.commerce.product.application.ProductCachePolicy.FEATURED_KEY;
+import static com.commerce.product.application.ProductCachePolicy.PREFIX_POPULAR_KEY;
 
 /**
  * 상품 변경. 등록·수정·삭제와 이미지 파일 처리, 홈 노출 상품 변경을 맡는다.
@@ -64,6 +65,12 @@ public class ProductCommandService {
                     }
                 }
         );
+    }
+
+    // 홈 캐시(홈 노출 상품 + 인기 상품 전부)를 지운다. 지운 키 개수를 돌려준다
+    public long clearHomeCache() {
+        long deleted = cacheTemplate.delete(FEATURED_KEY) ? 1 : 0;
+        return deleted + cacheTemplate.deleteByPrefix(PREFIX_POPULAR_KEY);
     }
 
     // 삭제된 상품은 없는 상품으로 본다.
@@ -119,7 +126,7 @@ public class ProductCommandService {
     public void deleteProduct(Long id) {
         Product product = findById(id);
 
-        product.softDelete(SecurityUtil.getCurrentUsername());
+        product.softDelete(CurrentUsername.get());
 
         // 홈 노출 상품이면 캐시에 남지 않도록 커밋 후 무효화
         if (product.isFeatured()) {
@@ -153,7 +160,7 @@ public class ProductCommandService {
 
         // 서브 이미지 삭제. 이 상품의 이미지만 지울 수 있다.
         if (deleteImageIds != null && !deleteImageIds.isEmpty()) {
-            String deletedBy = SecurityUtil.getCurrentUsername();
+            String deletedBy = CurrentUsername.get();
             product.getActiveImages().stream()
                 .filter(image -> deleteImageIds.contains(image.getId()))
                 .forEach(image -> image.softDelete(deletedBy));
@@ -189,7 +196,7 @@ public class ProductCommandService {
             }
         }
         // DTO에 없는 기존 옵션 삭제. 주문·장바구니가 참조하므로 soft delete한다.
-        String deletedBy = SecurityUtil.getCurrentUsername();
+        String deletedBy = CurrentUsername.get();
         existingOptions.values().stream()
             .filter(o -> !incomingIds.contains(o.getId()))
             .forEach(o -> o.softDelete(deletedBy));
@@ -216,7 +223,7 @@ public class ProductCommandService {
         // 기존 대표 이미지 삭제. 지난 주문 내역이 이미지를 보여줄 수 있도록 파일은 남긴다.
         Image oldMainImage = product.getMainImage();
         if (oldMainImage != null) {
-            oldMainImage.softDelete(SecurityUtil.getCurrentUsername());
+            oldMainImage.softDelete(CurrentUsername.get());
         }
 
         // 새 대표 이미지 저장

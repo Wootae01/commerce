@@ -16,8 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 import com.commerce.cart.domain.Cart;
 import com.commerce.cart.domain.CartProduct;
 import com.commerce.cart.application.row.CartProductDTO;
-import com.commerce.cart.infra.CartProductRepository;
-import com.commerce.cart.infra.CartRepository;
+import com.commerce.cart.infra.JpaCartProductRepository;
+import com.commerce.cart.application.CartQueryRepository;
+import com.commerce.cart.infra.JpaCartRepository;
 import com.commerce.global.domain.RoleType;
 import com.commerce.global.domain.UploadFile;
 import com.commerce.config.IntegrationTest;
@@ -30,7 +31,7 @@ import com.commerce.product.infra.JpaProductOptionRepository;
 import com.commerce.product.application.ProductQueryRepository;
 import com.commerce.product.infra.JpaProductRepository;
 import com.commerce.user.domain.User;
-import com.commerce.user.infra.UserRepository;
+import com.commerce.user.infra.JpaUserRepository;
 
 import jakarta.persistence.EntityManager;
 
@@ -47,11 +48,13 @@ class SoftDeleteTest {
 	@Autowired
 	private JpaProductOptionRepository productOptionRepository;
 	@Autowired
-	private UserRepository userRepository;
+	private JpaUserRepository userRepository;
 	@Autowired
-	private CartRepository cartRepository;
+	private JpaCartRepository cartRepository;
 	@Autowired
-	private CartProductRepository cartProductRepository;
+	private JpaCartProductRepository cartProductRepository;
+	@Autowired
+	private CartQueryRepository cartQueryRepository;
 
 	@AfterEach
 	void clearSecurityContext() {
@@ -159,7 +162,7 @@ class SoftDeleteTest {
 		assertThat(updated).isEqualTo(1);
 		assertThat(cartProductRepository.findById(cartProduct.getId())).isPresent()
 			.get().extracting(CartProduct::isDeleted).isEqualTo(true);
-		assertThat(cartProductRepository.findCartRows(cart.getId())).extracting(CartProductDTO::getId)
+		assertThat(cartQueryRepository.findCartRows(cart.getId())).extracting(CartProductDTO::getId)
 			.doesNotContain(cartProduct.getId());
 	}
 
