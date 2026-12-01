@@ -73,6 +73,12 @@ public class Orders extends BaseUpdatableEntity {
      */
     private LocalDateTime lastRecoveryAt;
 
+    /**
+     * 결제 완료(PAID)가 된 시각. 결제 성공을 반영할 때 결제 승인 시각으로 한 번만 적고, 취소돼도 지우지 않는다.
+     * 판매 여부는 상태({@link OrderStatus#SOLD})로 거르고, 판매 기간은 이 시각으로 따진다.
+     */
+    private LocalDateTime paidAt;
+
     @Builder
     private Orders(User user, String orderName, OrderAmount amount, String receiverName, String receiverAddress, String orderNumber,
         String receiverPhone, String orderAddressDetail, String requestNote, OrderStatus orderStatus, OrderType orderType) {
@@ -130,12 +136,13 @@ public class Orders extends BaseUpdatableEntity {
         this.orderStatus = OrderStatus.PAYMENT_PENDING;
     }
 
-    // 결제 성공 반영: PAYMENT_PENDING → PAID
-    public boolean markPaid() {
+    // 결제 성공 반영: PAYMENT_PENDING → PAID. paidAt은 결제 승인 시각
+    public boolean markPaid(LocalDateTime paidAt) {
         if (orderStatus != OrderStatus.PAYMENT_PENDING) {
             return false;
         }
         this.orderStatus = OrderStatus.PAID;
+        this.paidAt = paidAt;
         return true;
     }
 

@@ -49,7 +49,7 @@ public class PaymentTxService {
 		LocalDateTime approvedAt = pgPayment.approvedAt();
 
 		// 이미 처리된 주문(즉시 확정·보정 스케줄러 중 먼저 반영된 쪽이 있음)이면 아무것도 하지 않는다
-		if (!order.markPaid()) {
+		if (!order.markPaid(approvedAt)) {
 			log.warn("이미 처리된 주문입니다. orderNumber={}, status={}", orderNumber, order.getOrderStatus());
 			return order.getOrderStatus();
 		}

@@ -92,7 +92,7 @@
     INSERT INTO orders (
         order_number, user_id, final_price, delivery_fee, order_name,
         order_status, receiver_name,
-        receiver_address, order_address_detail, receiver_phone, order_type, created_at, updated_at
+        receiver_address, order_address_detail, receiver_phone, order_type, paid_at, created_at, updated_at
     )
     WITH RECURSIVE seq(n) AS (
         SELECT 0
@@ -114,6 +114,7 @@
         '101동 101호'                          AS order_address_detail,
         '01012345678'                          AS receiver_phone,
         'CART'                                 AS order_type,
+        NOW()                                  AS paid_at,
         NOW()                                  AS created_at,
         NOW()                                   AS updated_at
     FROM u
