@@ -11,13 +11,13 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.web.SpringJUnitWebConfig;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
-import com.commerce.auth.CustomClientRegistrationRepo;
-import com.commerce.auth.DevAuthUsers;
-import com.commerce.auth.SocialClientRegistration;
-import com.commerce.auth.service.CustomOauth2UserService;
-import com.commerce.auth.service.CustomUserDetailService;
-import com.commerce.common.config.SecurityConfig;
-import com.commerce.common.exception.ApiAuthenticationEntryPoint;
+import com.commerce.auth.config.CustomClientRegistrationRepo;
+import com.commerce.auth.config.DevAuthUsers;
+import com.commerce.auth.config.SocialClientRegistration;
+import com.commerce.auth.application.CustomOauth2UserService;
+import com.commerce.auth.application.CustomUserDetailService;
+import com.commerce.auth.config.SecurityConfig;
+import com.commerce.auth.presentation.ApiAuthenticationEntryPoint;
 
 /**
  * DB 없이 보안 설정(SecurityConfig)만 올린다. 컨트롤러가 없어서 보안 필터를 통과한 요청은 404가 된다.

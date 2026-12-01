@@ -1,10 +1,8 @@
 package com.commerce.order.domain;
 
-import com.commerce.common.code.GeneralResponseCode;
-import com.commerce.common.domain.BaseUpdatableEntity;
-import com.commerce.common.enums.OrderStatus;
-import com.commerce.common.enums.OrderType;
-import com.commerce.common.exception.ApiException;
+import com.commerce.global.domain.GeneralResponseCode;
+import com.commerce.global.domain.BaseUpdatableEntity;
+import com.commerce.global.domain.ApiException;
 import com.commerce.user.domain.User;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -71,7 +69,7 @@ public class Orders extends BaseUpdatableEntity {
     /**
      * 보정 스케줄러가 이 주문을 마지막으로 처리한 시각. 다음 차례를 정하는 데 쓴다.
      * updated_at(PENDING이 된 시각)이 바뀌지 않도록 엔티티가 아니라 벌크 update로만 바꾼다
-     * ({@link com.commerce.order.repository.OrderRepository#markRecoveryAttempted}).
+     * ({@link com.commerce.order.infra.OrderRepository#markRecoveryAttempted}).
      */
     private LocalDateTime lastRecoveryAt;
 

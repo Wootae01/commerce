@@ -3,8 +3,7 @@ package com.commerce.product.domain;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.commerce.admin.domain.Admin;
-import com.commerce.common.domain.BaseSoftDeletableEntity;
+import com.commerce.global.domain.BaseSoftDeletableEntity;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -25,10 +24,6 @@ public class Product extends BaseSoftDeletableEntity {
     @Column(name = "product_id")
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "admin_id")
-    private Admin admin;
 
     @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     @JoinColumn(name = "main_image_id")
@@ -51,8 +46,7 @@ public class Product extends BaseSoftDeletableEntity {
 
     public Product() {}
 
-    public Product(Admin admin, int price, String name, String description) {
-        this.admin = admin;
+    public Product(int price, String name, String description) {
         this.price = price;
         this.name = name;
         this.description = description;

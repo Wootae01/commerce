@@ -2,8 +2,8 @@ package com.commerce.payment.domain;
 
 import java.time.LocalDateTime;
 
-import com.commerce.common.domain.BaseUpdatableEntity;
-import com.commerce.common.enums.PaymentType;
+import com.commerce.global.domain.BaseUpdatableEntity;
+import com.commerce.global.domain.PaymentType;
 import com.commerce.order.domain.Orders;
 
 import jakarta.persistence.Column;

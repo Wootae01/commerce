@@ -31,13 +31,13 @@
         WHERE NOT EXISTS(SELECT 1 FROM user);
 
     -- 상품 100개 삽입
-    INSERT INTO product (price, admin_id, name, description, featured, created_at, updated_at)
+    INSERT INTO product (price, name, description, featured, created_at, updated_at)
     WITH RECURSIVE seq(n) AS (
         SELECT 0
         UNION ALL
         SELECT n+1 FROM seq WHERE n < 100
     )
-    SELECT n*1000, 1, CONCAT('상품', n), n, false, NOW(), NOW()
+    SELECT n*1000, CONCAT('상품', n), n, false, NOW(), NOW()
     FROM seq;
 
     -- 이미지 삽입

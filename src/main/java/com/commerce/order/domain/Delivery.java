@@ -1,7 +1,6 @@
 package com.commerce.order.domain;
 
-import com.commerce.common.domain.BaseUpdatableEntity;
-import com.commerce.common.enums.DeliveryStatus;
+import com.commerce.global.domain.BaseUpdatableEntity;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;

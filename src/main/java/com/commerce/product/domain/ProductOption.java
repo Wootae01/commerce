@@ -1,6 +1,6 @@
 package com.commerce.product.domain;
 
-import com.commerce.common.domain.BaseSoftDeletableEntity;
+import com.commerce.global.domain.BaseSoftDeletableEntity;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
