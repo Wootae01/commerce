@@ -10,7 +10,7 @@ import com.commerce.cart.domain.CartProduct;
 import com.commerce.product.domain.ProductOption;
 import com.commerce.order.domain.OrderProduct;
 import com.commerce.order.domain.Orders;
-import com.commerce.payment.domain.Payment;
+import com.commerce.order.service.PaymentInfoReader.PaymentInfo;
 import com.commerce.product.domain.Product;
 import com.commerce.user.domain.User;
 import com.commerce.common.enums.PaymentType;
@@ -104,8 +104,8 @@ public class OrderMapper {
 		return list;
 	}
 
-	// payment는 결제를 시도하지 않은 주문이면 null. 결제 수단은 승인돼야, 실패 이유는 결제 실패해야 채워진다
-	public OrderDetailResponseDTO toOrderDetailResponseDTO(Orders order, Payment payment, User user) {
+	// paymentInfo는 결제를 시도하지 않은 주문이면 null. 결제 수단은 승인돼야, 실패 이유는 결제 실패해야 채워진다
+	public OrderDetailResponseDTO toOrderDetailResponseDTO(Orders order, PaymentInfo paymentInfo, User user) {
 		return OrderDetailResponseDTO.builder()
 			.orderNumber(order.getOrderNumber())
 			.orderDate(order.getCreatedAt())
@@ -126,9 +126,9 @@ public class OrderMapper {
 			.orderItems(toOrderItemDTOFromOrder(order.getOrderProducts()))
 			.orderPrice(OrderPriceDTO.of(order.getProductsTotal(), order.getAmount()))
 			.paymentInfo(OrderDetailResponseDTO.PaymentInfo.builder()
-				.paymentMethod(PaymentType.textOf(payment == null ? null : payment.getPaymentType()))
+				.paymentMethod(PaymentType.textOf(paymentInfo == null ? null : paymentInfo.paymentType()))
 				.orderStatus(order.getOrderStatus().getText())
-				.failureMessage(payment == null ? null : payment.getFailureMessage())
+				.failureMessage(paymentInfo == null ? null : paymentInfo.failureMessage())
 				.build())
 			.build();
 	}

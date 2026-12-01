@@ -25,8 +25,6 @@ import com.commerce.order.dto.OrderResponseDTO;
 import com.commerce.order.service.OrderCheckoutService;
 import com.commerce.order.service.OrderCommandService;
 import com.commerce.order.service.OrderQueryService;
-import com.commerce.payment.dto.CancelResponseDTO;
-import com.commerce.payment.service.PaymentFacade;
 import com.commerce.user.domain.User;
 
 import jakarta.validation.Valid;
@@ -43,7 +41,6 @@ public class OrderApiController {
 	private final OrderCommandService orderCommandService;
 	private final OrderCheckoutService orderCheckoutService;
 	private final OrderMapper orderMapper;
-	private final PaymentFacade paymentFacade;
 	private final SecurityUtil securityUtil;
 
 	// 장바구니에서 선택한 상품으로 주문서 조회
@@ -91,11 +88,5 @@ public class OrderApiController {
 			orderQueryService.getMyOrderDetail(orderNumber, user));
 	}
 
-	// 결제한 주문이면 토스 결제 취소까지 진행한다. 200 취소 완료, 202 취소 처리 중
-	@PostMapping("/{orderNumber}/cancel")
-	public ResponseEntity<GeneralResponse<CancelResponseDTO>> cancelOrder(@PathVariable String orderNumber) {
-		Long userId = securityUtil.getCurrentUser().getId();
-		CancelResponseDTO result = paymentFacade.cancel(orderNumber, userId);
-		return GeneralResponse.toResponseEntity(CancelResponseCode.from(result.getOrderStatus()), result);
-	}
+	// 주문 취소(POST /api/orders/{orderNumber}/cancel)는 결제 취소까지 진행하므로 payment의 PaymentCancelApiController에 있다
 }

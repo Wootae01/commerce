@@ -94,6 +94,22 @@ class PaymentInfoReadTest extends PaymentIntegrationTestSupport {
 	}
 
 	@Test
+	@DisplayName("결제를 시도하지 않은 주문의 상세를 열면 결제 수단은 '기타', 실패 이유는 없다")
+	void notPaid_orderDetailShowsNoPayment() {
+		// given - 주문만 만들고 결제는 시작하지 않음(결제 정보 없음)
+		Orders order = prepareOrder();
+		User user = userRepository.findById(userId).orElseThrow();
+
+		// when
+		OrderDetailResponseDTO detail = orderQueryService.getMyOrderDetail(order.getOrderNumber(), user);
+
+		// then
+		assertThat(detail.getPaymentInfo().getPaymentMethod()).isEqualTo(PaymentType.UNKNOWN.getText());
+		assertThat(detail.getPaymentInfo().getOrderStatus()).isEqualTo(OrderStatus.READY.getText());
+		assertThat(detail.getPaymentInfo().getFailureMessage()).isNull();
+	}
+
+	@Test
 	@DisplayName("관리자가 결제 수단으로 주문을 검색하면 그 결제 수단의 주문만 나오고, 목록에 결제 수단이 보인다")
 	void adminSearchByPaymentType() {
 		// given
