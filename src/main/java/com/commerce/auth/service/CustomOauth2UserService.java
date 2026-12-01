@@ -61,7 +61,7 @@ public class CustomOauth2UserService extends DefaultOAuth2UserService {
 			userRepository.save(user);
 		} else {
 			User user = existUser.get();
-			user.updateOauth2Info(oauth2Response);
+			user.updateOauth2Info(oauth2Response.getName(), oauth2Response.getPhone(), oauth2Response.getEmail());
 			role = user.getRole();
 			userRepository.save(user);
 		}

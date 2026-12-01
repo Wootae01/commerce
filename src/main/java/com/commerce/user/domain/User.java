@@ -2,7 +2,6 @@ package com.commerce.user.domain;
 
 import com.commerce.common.domain.BaseUpdatableEntity;
 import com.commerce.common.enums.RoleType;
-import com.commerce.auth.dto.Oauth2Response;
 import jakarta.persistence.*;
 import lombok.*;
 import org.springframework.context.annotation.Primary;
@@ -40,10 +39,10 @@ public class User extends BaseUpdatableEntity {
         this.email = email;
     }
 
-    public void updateOauth2Info(Oauth2Response oauth2Response) {
-        this.name = oauth2Response.getName();
-        this.phone = normalizePhone(oauth2Response.getPhone());
-        this.email = oauth2Response.getEmail();
+    public void updateOauth2Info(String name, String phone, String email) {
+        this.name = name;
+        this.phone = normalizePhone(phone);
+        this.email = email;
     }
 
     public void updateInfo(String name, String phone, String address, String addressDetail, String email) {
