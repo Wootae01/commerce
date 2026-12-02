@@ -83,15 +83,19 @@ class PaymentLossScenarioTest extends PaymentIntegrationTestSupport {
 			default -> "IN_PROGRESS";
 		};
 
-		// 장애 구간: 승인 요청은 응답이 끊기고, 조회는 된다
+		// 장애 구간: 승인 요청은 응답이 끊기고, 조회는 된다(이 주문의 결제)
+		String queryBody = """
+			{ "orderId": "%s", "totalAmount": %d,
+			  "status": "%s", "method": "카드", "approvedAt": "2026-01-03T01:23:45+09:00" }
+			""".formatted(req.getOrderId(), req.getAmount(), queryStatus);
 		stubFor(post(urlEqualTo("/v1/payments/confirm")).inScenario(TOSS).whenScenarioStateIs(Scenario.STARTED)
 			.willReturn(aResponse().withFault(Fault.CONNECTION_RESET_BY_PEER)));
 		stubFor(get(urlEqualTo("/v1/payments/" + req.getPaymentKey())).inScenario(TOSS).whenScenarioStateIs(Scenario.STARTED)
-			.willReturn(json(200, "{ \"status\": \"" + queryStatus + "\", \"method\": \"카드\", \"approvedAt\": \"2026-01-03T01:23:45+09:00\" }")));
+			.willReturn(json(200, queryBody)));
 		stubFor(get(urlEqualTo("/v1/payments/orders/" + req.getOrderId())).inScenario(TOSS).whenScenarioStateIs(Scenario.STARTED)
 			.willReturn("미도착".equals(scenario)
 				? json(404, "{ \"code\": \"NOT_FOUND_PAYMENT\", \"message\": \"존재하지 않는 결제 정보 입니다.\" }")
-				: json(200, "{ \"status\": \"" + queryStatus + "\", \"method\": \"카드\", \"approvedAt\": \"2026-01-03T01:23:45+09:00\" }")));
+				: json(200, queryBody)));
 
 		// 장애 뒤: 같은 멱등키로 승인을 요청하면
 		stubFor(post(urlEqualTo("/v1/payments/confirm")).inScenario(TOSS).whenScenarioStateIs(RECOVERED)

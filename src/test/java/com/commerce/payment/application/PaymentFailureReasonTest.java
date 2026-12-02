@@ -89,9 +89,9 @@ class PaymentFailureReasonTest extends PaymentIntegrationTestSupport {
 			{ "code": "FAILED_INTERNAL_SYSTEM_PROCESSING", "message": "내부 시스템 처리 작업이 실패했습니다." }
 			""");
 		stubQuery(req, """
-			{ "status": "ABORTED",
+			{ "orderId": "%s", "totalAmount": %d, "status": "ABORTED",
 			  "failure": { "code": "REJECT_CARD_PAYMENT", "message": "한도초과 혹은 잔액부족으로 결제에 실패했습니다." } }
-			""");
+			""".formatted(req.getOrderId(), req.getAmount()));
 
 		// when
 		OrderStatus status = paymentFacade.confirm(req, userId);
@@ -113,9 +113,9 @@ class PaymentFailureReasonTest extends PaymentIntegrationTestSupport {
 			{ "code": "FAILED_INTERNAL_SYSTEM_PROCESSING", "message": "내부 시스템 처리 작업이 실패했습니다." }
 			""");
 		stubQuery(req, """
-			{ "status": "ABORTED",
+			{ "orderId": "%s", "totalAmount": %d, "status": "ABORTED",
 			  "failure": { "code": "REJECT_CARD_PAYMENT", "message": "" } }
-			""");
+			""".formatted(req.getOrderId(), req.getAmount()));
 
 		// when
 		OrderStatus status = paymentFacade.confirm(req, userId);
@@ -142,8 +142,8 @@ class PaymentFailureReasonTest extends PaymentIntegrationTestSupport {
 			{ "code": "FAILED_INTERNAL_SYSTEM_PROCESSING", "message": "내부 시스템 처리 작업이 실패했습니다." }
 			""");
 		stubQuery(req, """
-			{ "status": "%s" }
-			""".formatted(tossStatus));
+			{ "orderId": "%s", "totalAmount": %d, "status": "%s" }
+			""".formatted(req.getOrderId(), req.getAmount(), tossStatus));
 
 		// when
 		OrderStatus status = paymentFacade.confirm(req, userId);

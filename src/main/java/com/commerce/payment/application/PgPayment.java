@@ -11,7 +11,9 @@ import com.commerce.payment.domain.PaymentType;
  * @param paymentType 결제 수단. PG가 주지 않았거나 모르는 값이면 UNKNOWN
  * @param approvedAt  승인 시각. 승인 전이거나 PG가 주지 않았으면 null
  * @param failure     실패 이유. status가 FAILED일 때만 있다
+ * @param orderNumber 이 결제의 주문번호. PG가 주지 않았으면 null
+ * @param amount      결제 금액. PG가 주지 않았거나 읽지 못했으면 null
  */
 public record PgPayment(PgStatus status, String rawStatus, PaymentType paymentType, LocalDateTime approvedAt,
-						FailureReason failure) {
+						FailureReason failure, String orderNumber, Integer amount) {
 }

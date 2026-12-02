@@ -88,8 +88,9 @@ class PaymentRecoverySchedulerTest extends PaymentIntegrationTestSupport {
 				.withStatus(200)
 				.withHeader("Content-Type", "application/json")
 				.withBody("""
-					{ "status": "DONE", "method": "카드", "approvedAt": "2026-01-03T01:23:45+09:00" }
-					""")));
+					{ "orderId": "%s", "totalAmount": %d,
+					  "status": "DONE", "method": "카드", "approvedAt": "2026-01-03T01:23:45+09:00" }
+					""".formatted(req.getOrderId(), req.getAmount()))));
 
 		// when
 		paymentRecoveryScheduler.recoverPendingPayments();
@@ -115,7 +116,9 @@ class PaymentRecoverySchedulerTest extends PaymentIntegrationTestSupport {
 			.willReturn(aResponse()
 				.withStatus(200)
 				.withHeader("Content-Type", "application/json")
-				.withBody("{ \"status\": \"IN_PROGRESS\" }")));
+				.withBody("""
+					{ "orderId": "%s", "totalAmount": %d, "status": "IN_PROGRESS" }
+					""".formatted(req.getOrderId(), req.getAmount()))));
 
 		// when
 		paymentRecoveryScheduler.recoverPendingPayments();
