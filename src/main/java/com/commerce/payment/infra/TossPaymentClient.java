@@ -62,10 +62,10 @@ public class TossPaymentClient implements PaymentGateway {
 	@Override
 	public PgPayment getPayment(String paymentKey) {
 		try {
-			return toPgPayment(tossRestClient.get()
+			return toPgPayment(requireBody(tossRestClient.get()
 				.uri("/v1/payments/{paymentKey}", paymentKey)
 				.retrieve()
-				.body(TossPaymentResponse.class));
+				.body(TossPaymentResponse.class), "getPayment"));
 		} catch (RestClientResponseException e) {
 			log.error("toss getPayment failed: status={}, body={}", e.getStatusCode(), e.getResponseBodyAsString(), e);
 			throw new ApiException(ExternalResponseCode.PG_QUERY_ERROR);
@@ -78,14 +78,14 @@ public class TossPaymentClient implements PaymentGateway {
 	@Override
 	public PgPayment confirm(PayConfirmDTO req) {
 		try {
-			return toPgPayment(tossRestClient.post()
+			return toPgPayment(requireBody(tossRestClient.post()
 				.uri("/v1/payments/confirm")
 				// 같은 키로 다시 요청하면 토스가 한 번만 승인하고 같은 응답을 돌려준다
 				.header("Idempotency-Key", req.getOrderId())
 				.body(new PayConfirmDTO(req.getPaymentKey(), req.getOrderId(), req.getAmount()))
 				.retrieve()
 				.onStatus(HttpStatusCode::isError, tossError(ExternalResponseCode.PG_APPROVAL_ERROR, Operation.CONFIRM))
-				.body(TossPaymentResponse.class));
+				.body(TossPaymentResponse.class), "confirm"));
 		} catch (RestClientException e) {
 			log.error("toss confirm exception", e);
 			throw connectionFailureOrSelf(e, "toss confirm connection failed");
@@ -173,7 +173,17 @@ public class TossPaymentClient implements PaymentGateway {
 		}
 	}
 
-	// 토스 응답을 우리 값으로 바꾼다. 응답 본문이 비어 있으면 null
+	// 승인·조회 응답 본문이 비어 있으면 결과를 알 수 없으므로, 응답 해석 실패처럼 예외를 던진다.
+	// 승인은 결과 모름으로 보고 결제 조회로, 조회는 조회 실패로 보고 PENDING으로 간다.
+	// 취소 응답은 쓰지 않으므로 확인하지 않는다(예외를 던지면 토스는 취소했는데 우리가 취소를 되돌린다)
+	private static TossPaymentResponse requireBody(TossPaymentResponse response, String operation) {
+		if (response == null) {
+			throw new IllegalStateException("toss " + operation + " response body is empty");
+		}
+		return response;
+	}
+
+	// 토스 응답을 우리 값으로 바꾼다. 응답 본문이 비어 있으면 null(취소)
 	private static PgPayment toPgPayment(TossPaymentResponse response) {
 		if (response == null) {
 			return null;

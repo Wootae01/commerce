@@ -260,6 +260,52 @@ class PayConsistencyTest extends PaymentIntegrationTestSupport {
 	}
 
 	@Test
+	@DisplayName("승인 응답이 200인데 본문이 비어 있으면 결과를 모르는 것으로 보고, 토스 결제 조회(DONE)로 PAID 처리한다")
+	void confirmEmptyBody_queryDone_paid() {
+		// given
+		Orders order = prepareOrder();
+		PayConfirmDTO req = new PayConfirmDTO(UUID.randomUUID().toString(), order.getOrderNumber(), order.getFinalPrice());
+		stubFor(post(urlEqualTo("/v1/payments/confirm"))
+			.willReturn(aResponse()
+				.withStatus(200)
+				.withHeader("Content-Type", "application/json")));
+		stubGetPayment(req.getPaymentKey(), """
+			{ "orderId": "%s", "totalAmount": %d,
+			  "status": "DONE", "method": "카드", "approvedAt": "2026-01-03T01:23:45+09:00" }
+			""".formatted(req.getOrderId(), req.getAmount()));
+
+		// when
+		OrderStatus result = paymentFacade.confirm(req, userId);
+
+		// then
+		assertThat(result).isEqualTo(OrderStatus.PAID);
+		assertThat(statusOf(order)).isEqualTo(OrderStatus.PAID);
+		assertThat(stock()).isEqualTo(INITIAL_STOCK - 1);
+		verify(1, getRequestedFor(urlEqualTo("/v1/payments/" + req.getPaymentKey())));
+	}
+
+	@Test
+	@DisplayName("응답이 끊겨 조회했는데 조회 응답 본문이 비어 있으면, 조회 실패로 보고 예외 없이 PENDING으로 둔다")
+	void responseLost_queryEmptyBody_pending() {
+		// given
+		Orders order = prepareOrder();
+		PayConfirmDTO req = new PayConfirmDTO(UUID.randomUUID().toString(), order.getOrderNumber(), order.getFinalPrice());
+		stubConfirmConnectionReset();
+		stubFor(get(urlEqualTo("/v1/payments/" + req.getPaymentKey()))
+			.willReturn(aResponse()
+				.withStatus(200)
+				.withHeader("Content-Type", "application/json")));
+
+		// when
+		OrderStatus result = paymentFacade.confirm(req, userId);
+
+		// then
+		assertThat(result).isEqualTo(OrderStatus.PAYMENT_PENDING);
+		assertThat(statusOf(order)).isEqualTo(OrderStatus.PAYMENT_PENDING);
+		assertThat(stock()).isEqualTo(INITIAL_STOCK - 1);
+	}
+
+	@Test
 	@DisplayName("승인 요청에 주문번호를 멱등키(Idempotency-Key)로 붙인다")
 	void confirm_sendsOrderNumberAsIdempotencyKey() {
 		// given
