@@ -9,6 +9,7 @@ import com.commerce.product.application.ProductImageUtil;
 import com.commerce.product.domain.ProductOption;
 import com.commerce.product.application.ProductQueryService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.commerce.cart.domain.Cart;
 import com.commerce.cart.domain.CartProduct;
@@ -29,6 +30,7 @@ public class CartService {
 	private final ProductQueryService productQueryService;
 	private final ProductImageUtil productImageUtil;
 
+	@Transactional(readOnly = true)
 	public List<CartProductDTO> getCartProductDTOS(Long cartId) {
 		List<CartProductDTO> cartRows = cartQueryRepository.findCartRows(cartId);
 		for (CartProductDTO cartRow : cartRows) {
@@ -39,6 +41,7 @@ public class CartService {
 		return cartRows;
 	}
 
+	@Transactional
 	public Cart getCart(User user) {
 		Optional<Cart> optional = cartRepository.findByUser(user);
 		// 카트 존재하지 않으면 새로 생성
@@ -51,10 +54,12 @@ public class CartService {
 		}
 	}
 
+	@Transactional(readOnly = true)
 	public List<CartProduct> getSelectedProduct(User user) {
 		return cartProductRepository.findCheckedByUser(user);
 	}
 
+	@Transactional
 	public void addCart(User user, Long productId, Long productOptionId, int quantity) {
 		Product product = productQueryService.findById(productId);
 		ProductOption productOption = productQueryService.resolveOption(productId, productOptionId);
@@ -79,6 +84,7 @@ public class CartService {
 		cartRepository.save(cart);
 	}
 
+	@Transactional
 	public void addProductQuantity(User user, Long cartProductId, int quantity) {
 		CartProduct cartProduct = findMyCartProduct(cartProductId, user.getId());
 
@@ -86,6 +92,7 @@ public class CartService {
 		cartProductRepository.save(cartProduct);
 	}
 
+	@Transactional
 	public void updateSelection(User user, Long cartProductId, boolean checked) {
 		CartProduct cartProduct = findMyCartProduct(cartProductId, user.getId());
 
@@ -93,6 +100,7 @@ public class CartService {
 		cartProductRepository.save(cartProduct);
 	}
 
+	@Transactional
 	public void deleteProduct(User user, Long cartProductId) {
 		CartProduct cartProduct = findMyCartProduct(cartProductId, user.getId());
 
@@ -107,6 +115,7 @@ public class CartService {
 			.orElseThrow(() -> new ApiException(GeneralResponseCode.CART_ITEM_NOT_FOUND));
 	}
 
+	@Transactional(readOnly = true)
 	public int getProductsTotal(Long cartId) {
 		List<CartProduct> cartProducts = cartProductRepository.findByCartIdWithProductAndOption(cartId);
 		return getProductsTotal(cartProducts);
