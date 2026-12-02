@@ -19,6 +19,7 @@ import com.commerce.payment.application.PaymentIntegrationTestSupport;
 
 /**
  * 주문 상세의 금액(상품 합계·배송비·결제 금액, 주문 상품의 단가·합계)은 주문할 때 저장한 값으로 보인다.
+ * 주문 상품에는 산 옵션의 옵션명도 보인다.
  * 예시 주문: 10,000원 상품의 L(+2,000원) 옵션 2개 → 단가 12,000, 상품 합계 24,000, 배송비 3,000, 결제 금액 27,000.
  */
 class OrderDetailAmountTest extends PaymentIntegrationTestSupport {
@@ -86,6 +87,21 @@ class OrderDetailAmountTest extends PaymentIntegrationTestSupport {
 		assertThat(price.getProductsTotal()).as("상품 합계").isEqualTo(24_000);
 		assertThat(price.getDeliveryFee()).as("배송비").isEqualTo(2_500);
 		assertThat(price.getFinalPrice()).as("최종 결제금액").isEqualTo(26_500);
+	}
+
+	@Test
+	@DisplayName("주문 상품에 산 옵션의 옵션명이 보인다")
+	void orderItemsShowOptionName() {
+		// given
+		Orders order = orderTwoLargeShirts();
+
+		// when
+		OrderDetailResponseDTO detail = detailOf(order);
+
+		// then
+		assertThat(detail.getOrderItems())
+			.extracting(OrderItemDTO::getName, OrderItemDTO::getOptionName)
+			.containsExactly(tuple("반팔 티셔츠", "L"));
 	}
 
 	private Orders orderTwoLargeShirts() {

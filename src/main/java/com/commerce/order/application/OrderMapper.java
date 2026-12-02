@@ -94,6 +94,7 @@ public class OrderMapper {
 			.lineTotal(orderProduct.getLineTotal())
 			.mainImageUrl(mainImageUrl)
 			.name(product.getName())
+			.optionName(orderProduct.getProductOption().getName())
 			.build();
 	}
 
