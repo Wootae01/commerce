@@ -134,8 +134,9 @@ class PayConsistencyTest extends PaymentIntegrationTestSupport {
 		PayConfirmDTO req = new PayConfirmDTO(UUID.randomUUID().toString(), order.getOrderNumber(), order.getFinalPrice());
 		stubConfirmConnectionReset();
 		stubGetPayment(req.getPaymentKey(), """
-			{ "status": "DONE", "method": "카드", "approvedAt": "2026-01-03T01:23:45+09:00" }
-			""");
+			{ "orderId": "%s", "totalAmount": %d,
+			  "status": "DONE", "method": "카드", "approvedAt": "2026-01-03T01:23:45+09:00" }
+			""".formatted(req.getOrderId(), req.getAmount()));
 
 		// when
 		OrderStatus result = paymentFacade.confirm(req, userId);
@@ -158,7 +159,9 @@ class PayConsistencyTest extends PaymentIntegrationTestSupport {
 		Orders order = prepareOrder();
 		PayConfirmDTO req = new PayConfirmDTO(UUID.randomUUID().toString(), order.getOrderNumber(), order.getFinalPrice());
 		stubConfirmConnectionReset();
-		stubGetPayment(req.getPaymentKey(), "{ \"status\": \"" + tossStatus + "\" }");
+		stubGetPayment(req.getPaymentKey(), """
+			{ "orderId": "%s", "totalAmount": %d, "status": "%s" }
+			""".formatted(req.getOrderId(), req.getAmount(), tossStatus));
 
 		// when
 		OrderStatus result = paymentFacade.confirm(req, userId);
@@ -243,8 +246,9 @@ class PayConsistencyTest extends PaymentIntegrationTestSupport {
 				.withHeader("Content-Type", "application/json")
 				.withBody("{ \"method\": ")));
 		stubGetPayment(req.getPaymentKey(), """
-			{ "status": "DONE", "method": "카드", "approvedAt": "2026-01-03T01:23:45+09:00" }
-			""");
+			{ "orderId": "%s", "totalAmount": %d,
+			  "status": "DONE", "method": "카드", "approvedAt": "2026-01-03T01:23:45+09:00" }
+			""".formatted(req.getOrderId(), req.getAmount()));
 
 		// when
 		OrderStatus result = paymentFacade.confirm(req, userId);
@@ -322,8 +326,9 @@ class PayConsistencyTest extends PaymentIntegrationTestSupport {
 					{ "code": "ALREADY_PROCESSED_PAYMENT", "message": "이미 처리된 결제 입니다." }
 					""")));
 		stubGetPayment(req.getPaymentKey(), """
-			{ "status": "DONE", "method": "카드", "approvedAt": "2026-01-03T01:23:45+09:00" }
-			""");
+			{ "orderId": "%s", "totalAmount": %d,
+			  "status": "DONE", "method": "카드", "approvedAt": "2026-01-03T01:23:45+09:00" }
+			""".formatted(req.getOrderId(), req.getAmount()));
 
 		// when
 		OrderStatus result = paymentFacade.confirm(req, userId);
@@ -355,8 +360,10 @@ class PayConsistencyTest extends PaymentIntegrationTestSupport {
 				.withBody("""
 					{ "code": "FAILED_INTERNAL_SYSTEM_PROCESSING", "message": "내부 시스템 처리 작업이 실패했습니다." }
 					""")));
-		stubGetPayment(req.getPaymentKey(),
-			"{ \"status\": \"" + tossStatus + "\", \"method\": \"카드\", \"approvedAt\": \"2026-01-03T01:23:45+09:00\" }");
+		stubGetPayment(req.getPaymentKey(), """
+			{ "orderId": "%s", "totalAmount": %d,
+			  "status": "%s", "method": "카드", "approvedAt": "2026-01-03T01:23:45+09:00" }
+			""".formatted(req.getOrderId(), req.getAmount(), tossStatus));
 
 		// when
 		OrderStatus result = paymentFacade.confirm(req, userId);
@@ -386,8 +393,9 @@ class PayConsistencyTest extends PaymentIntegrationTestSupport {
 				.withHeader("Content-Type", "application/json")
 				.withBody("{ \"code\": \"" + code + "\", \"message\": \"에러\" }")));
 		stubGetPayment(req.getPaymentKey(), """
-			{ "status": "DONE", "method": "카드", "approvedAt": "2026-01-03T01:23:45+09:00" }
-			""");
+			{ "orderId": "%s", "totalAmount": %d,
+			  "status": "DONE", "method": "카드", "approvedAt": "2026-01-03T01:23:45+09:00" }
+			""".formatted(req.getOrderId(), req.getAmount()));
 
 		// when
 		OrderStatus result = paymentFacade.confirm(req, userId);
@@ -476,8 +484,8 @@ class PayConsistencyTest extends PaymentIntegrationTestSupport {
 		PayConfirmDTO req = new PayConfirmDTO(UUID.randomUUID().toString(), order.getOrderNumber(), order.getFinalPrice());
 		stubConfirmConnectionReset();
 		stubGetPayment(req.getPaymentKey(), """
-			{ "status": "WAITING_FOR_DEPOSIT" }
-			""");
+			{ "orderId": "%s", "totalAmount": %d, "status": "WAITING_FOR_DEPOSIT" }
+			""".formatted(req.getOrderId(), req.getAmount()));
 
 		// when
 		OrderStatus result = paymentFacade.confirm(req, userId);

@@ -67,7 +67,7 @@ class TossApiCallTest extends PaymentIntegrationTestSupport {
 			.willReturn(aResponse()
 				.withStatus(200)
 				.withHeader("Content-Type", "application/json")
-				.withBody(tossPayment("DONE", "카드", 0))));
+				.withBody(tossPayment(req.getOrderId(), req.getAmount(), "DONE", "카드", 0))));
 
 		// when
 		OrderStatus result = paymentFacade.confirm(req, userId);
@@ -147,22 +147,27 @@ class TossApiCallTest extends PaymentIntegrationTestSupport {
 		assertThat(stock()).as("재고").isEqualTo(INITIAL_STOCK - 1);
 	}
 
-	// 토스 Payment 객체. 우리가 읽지 않는 필드도 실제 응답처럼 넣는다
 	private static String tossPayment(String status, String method, int cancelAmount) {
+		return tossPayment("order", 3500, status, method, cancelAmount);
+	}
+
+	// 토스 Payment 객체. 우리가 읽지 않는 필드도 실제 응답처럼 넣는다
+	private static String tossPayment(String orderId, int totalAmount, String status, String method,
+		int cancelAmount) {
 		String cancels = cancelAmount == 0 ? "null" : """
 			[ { "transactionKey": "tx-1", "cancelReason": "단순 변심", "canceledAt": "2026-01-04T10:00:00+09:00",
 			    "cancelAmount": %d, "taxFreeAmount": 0, "refundableAmount": 0, "cancelStatus": "DONE" } ]
 			""".formatted(cancelAmount);
 		return """
 			{
-			  "mId": "tosspayments", "version": "2022-11-16", "paymentKey": "pk", "orderId": "order",
+			  "mId": "tosspayments", "version": "2022-11-16", "paymentKey": "pk", "orderId": "%s",
 			  "orderName": "상품1", "currency": "KRW", "status": "%s", "method": "%s",
 			  "requestedAt": "2026-01-03T01:23:00+09:00", "approvedAt": "2026-01-03T01:23:45+09:00",
-			  "totalAmount": 3500, "balanceAmount": 0, "suppliedAmount": 3182, "vat": 318,
+			  "totalAmount": %d, "balanceAmount": 0, "suppliedAmount": 3182, "vat": 318,
 			  "card": { "issuerCode": "61", "number": "43301234****123*", "approveNo": "00000000" },
 			  "easyPay": null, "receipt": { "url": "https://dashboard.tosspayments.com/receipt" },
 			  "failure": null, "cancels": %s
 			}
-			""".formatted(status, method, cancels);
+			""".formatted(orderId, status, method, totalAmount, cancels);
 	}
 }
