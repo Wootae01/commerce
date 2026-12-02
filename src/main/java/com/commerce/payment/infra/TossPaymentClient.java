@@ -183,7 +183,20 @@ public class TossPaymentClient implements PaymentGateway {
 			? toFailureReason(response.status(), response.failure().code(), response.failure().message())
 			: null;
 		return new PgPayment(status, response.status(), toPaymentType(response.method()),
-			parseApprovedAt(response.approvedAt()), failure);
+			parseApprovedAt(response.approvedAt()), failure, response.orderId(), parseAmount(response.totalAmount()));
+	}
+
+	// 결제 금액. 비어 있거나 정수가 아니면 null(이 주문의 결제인지 확인할 수 없다)
+	private static Integer parseAmount(String amount) {
+		if (isBlank(amount)) {
+			return null;
+		}
+		try {
+			return Integer.valueOf(amount.trim());
+		} catch (NumberFormatException e) {
+			log.warn("Invalid totalAmount from Toss. value={}", amount);
+			return null;
+		}
 	}
 
 	// 토스 결제 상태. WAITING_FOR_DEPOSIT(가상계좌, 미지원) 등 그 밖의 상태는 UNKNOWN

@@ -16,7 +16,8 @@ import lombok.extern.slf4j.Slf4j;
  * 승인 요청 결과                         처리
  * 성공                                   PAID
  * PROCESSING(같은 키 처리 중)            PENDING 유지
- * RESULT_UNKNOWN·통신 실패               결제 조회 → APPROVED: PAID / FAILED: 결제 실패
+ * RESULT_UNKNOWN·통신 실패               결제 조회 → 다른 주문의 결제(주문번호·금액이 다름): PENDING + 에러 로그
+ *                                        / APPROVED: PAID / FAILED: 결제 실패
  *                                        / IN_PROGRESS: PENDING / UNKNOWN: PENDING + 에러 로그 / 조회 실패: PENDING
  * REJECTED(거절·만료 등)                 재고 복원 + PAYMENT_FAILED
  * </pre>
@@ -88,6 +89,12 @@ public class PaymentApprovalService {
 			|| (e instanceof PgApiException pgError && pgError.isUnreachable());
 	}
 
+	// 주문번호와 금액이 모두 같아야 이 주문의 결제다. PG가 값을 주지 않았으면 확인할 수 없으므로 아니라고 본다
+	private static boolean isPaymentOf(PayConfirmDTO req, PgPayment payment) {
+		return req.getOrderId().equals(payment.orderNumber())
+			&& payment.amount() != null && payment.amount() == req.getAmount();
+	}
+
 	// PG 결제 조회로 결과를 확인한다
 	private OrderStatus checkByPaymentQuery(PayConfirmDTO req) {
 		log.warn("승인 결과 모름, PG 결제 상태 조회: orderId={}", req.getOrderId());
@@ -96,6 +103,14 @@ public class PaymentApprovalService {
 			payment = paymentGateway.getPayment(req.getPaymentKey());
 		} catch (Exception e) {
 			log.warn("PG 조회 실패, PENDING 유지: orderId={}", req.getOrderId(), e);
+			return OrderStatus.PAYMENT_PENDING;
+		}
+
+		// 결제 키는 사용자가 확정 요청으로 보낸 값이라 다른 주문의 결제일 수 있다. 이 주문의 결제일 때만 반영한다.
+		// 다르면 PENDING으로 둔다. 이 키로 이 주문을 승인하는 건 PG가 거절하므로, 보정 스케줄러의 재승인으로 결제 실패가 된다
+		if (!isPaymentOf(req, payment)) {
+			log.error("조회한 결제가 이 주문의 결제가 아님, PENDING 유지: orderId={}, pgOrderId={}, amount={}, pgAmount={}",
+				req.getOrderId(), payment.orderNumber(), req.getAmount(), payment.amount());
 			return OrderStatus.PAYMENT_PENDING;
 		}
 

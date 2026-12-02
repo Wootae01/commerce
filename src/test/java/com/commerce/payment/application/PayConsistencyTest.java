@@ -174,6 +174,91 @@ class PayConsistencyTest extends PaymentIntegrationTestSupport {
 		verify(2, postRequestedFor(urlEqualTo("/v1/payments/confirm")));
 	}
 
+	// 결제 키는 사용자가 확정 요청으로 보내는 값이라, 다른 주문을 결제할 때 받은 키를 보낼 수 있다.
+	// 그 키를 조회하면 다른 주문의 결제가 나오므로, 주문번호·금액이 다르면 이 주문에 반영하지 않고 PENDING으로 둔다.
+	// (이 키로 이 주문을 승인하는 건 토스가 거절하므로, 토스가 살아나면 보정 스케줄러의 재승인으로 결제 실패가 된다)
+	@Test
+	@DisplayName("응답이 끊겨 조회한 결제가 완료여도 다른 주문의 결제면, 결제 완료로 반영하지 않고 PENDING으로 둔다")
+	void responseLost_queryDoneOfOtherOrder_pending() {
+		// given
+		Orders order = prepareOrder();
+		PayConfirmDTO req = new PayConfirmDTO(UUID.randomUUID().toString(), order.getOrderNumber(), order.getFinalPrice());
+		stubConfirmConnectionReset();
+		stubGetPayment(req.getPaymentKey(), """
+			{ "orderId": "other-order", "totalAmount": %d,
+			  "status": "DONE", "method": "카드", "approvedAt": "2026-01-03T01:23:45+09:00" }
+			""".formatted(req.getAmount()));
+
+		// when
+		OrderStatus result = paymentFacade.confirm(req, userId);
+
+		// then - 재고는 차감된 채로 결과를 기다린다
+		assertThat(result).isEqualTo(OrderStatus.PAYMENT_PENDING);
+		assertThat(statusOf(order)).isEqualTo(OrderStatus.PAYMENT_PENDING);
+		assertThat(stock()).isEqualTo(INITIAL_STOCK - 1);
+	}
+
+	@Test
+	@DisplayName("응답이 끊겨 조회한 결제가 완료여도 금액이 주문 금액과 다르면, 결제 완료로 반영하지 않고 PENDING으로 둔다")
+	void responseLost_queryDoneWithOtherAmount_pending() {
+		// given
+		Orders order = prepareOrder();
+		PayConfirmDTO req = new PayConfirmDTO(UUID.randomUUID().toString(), order.getOrderNumber(), order.getFinalPrice());
+		stubConfirmConnectionReset();
+		stubGetPayment(req.getPaymentKey(), """
+			{ "orderId": "%s", "totalAmount": %d,
+			  "status": "DONE", "method": "카드", "approvedAt": "2026-01-03T01:23:45+09:00" }
+			""".formatted(req.getOrderId(), req.getAmount() + 1000));
+
+		// when
+		OrderStatus result = paymentFacade.confirm(req, userId);
+
+		// then
+		assertThat(result).isEqualTo(OrderStatus.PAYMENT_PENDING);
+		assertThat(statusOf(order)).isEqualTo(OrderStatus.PAYMENT_PENDING);
+		assertThat(stock()).isEqualTo(INITIAL_STOCK - 1);
+	}
+
+	@Test
+	@DisplayName("응답이 끊겨 조회한 결제가 실패여도 다른 주문의 결제면, 결제 실패로 반영하지 않고 재고도 복원하지 않는다")
+	void responseLost_queryAbortedOfOtherOrder_pendingAndStockKept() {
+		// given
+		Orders order = prepareOrder();
+		PayConfirmDTO req = new PayConfirmDTO(UUID.randomUUID().toString(), order.getOrderNumber(), order.getFinalPrice());
+		stubConfirmConnectionReset();
+		stubGetPayment(req.getPaymentKey(), """
+			{ "orderId": "other-order", "totalAmount": %d, "status": "ABORTED" }
+			""".formatted(req.getAmount()));
+
+		// when
+		OrderStatus result = paymentFacade.confirm(req, userId);
+
+		// then
+		assertThat(result).isEqualTo(OrderStatus.PAYMENT_PENDING);
+		assertThat(statusOf(order)).isEqualTo(OrderStatus.PAYMENT_PENDING);
+		assertThat(stock()).isEqualTo(INITIAL_STOCK - 1);
+	}
+
+	@Test
+	@DisplayName("응답이 끊겨 조회한 결제에 주문번호가 없으면, 이 주문의 결제인지 모르므로 PENDING으로 둔다")
+	void responseLost_queryWithoutOrderId_pending() {
+		// given
+		Orders order = prepareOrder();
+		PayConfirmDTO req = new PayConfirmDTO(UUID.randomUUID().toString(), order.getOrderNumber(), order.getFinalPrice());
+		stubConfirmConnectionReset();
+		stubGetPayment(req.getPaymentKey(), """
+			{ "totalAmount": %d, "status": "DONE", "method": "카드", "approvedAt": "2026-01-03T01:23:45+09:00" }
+			""".formatted(req.getAmount()));
+
+		// when
+		OrderStatus result = paymentFacade.confirm(req, userId);
+
+		// then
+		assertThat(result).isEqualTo(OrderStatus.PAYMENT_PENDING);
+		assertThat(statusOf(order)).isEqualTo(OrderStatus.PAYMENT_PENDING);
+		assertThat(stock()).isEqualTo(INITIAL_STOCK - 1);
+	}
+
 	@Test
 	@DisplayName("승인 요청에 주문번호를 멱등키(Idempotency-Key)로 붙인다")
 	void confirm_sendsOrderNumberAsIdempotencyKey() {

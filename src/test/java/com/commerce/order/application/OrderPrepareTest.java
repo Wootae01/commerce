@@ -147,7 +147,7 @@ class OrderPrepareTest extends PaymentIntegrationTestSupport {
 
 		// when
 		paymentTxService.applyPaymentSuccess(order.getOrderNumber(),
-			new PgPayment(PgStatus.APPROVED, "DONE", PaymentType.CARD, LocalDateTime.of(2026, 1, 3, 1, 23, 45), null));
+			new PgPayment(PgStatus.APPROVED, "DONE", PaymentType.CARD, LocalDateTime.of(2026, 1, 3, 1, 23, 45), null, null, null));
 
 		// then
 		User user = userRepository.findById(userId).orElseThrow();
